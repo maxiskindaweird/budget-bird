@@ -11,14 +11,16 @@ const region = () => document.getElementById('toasts');
 const live = new Map(); // kind -> { el, hide }
 const RISE = 18; // px it springs up from
 
-/** showToast(text, { action: { label, run }, kind, check, withSound }) → { hide } */
-export function showToast(text, { action, kind = 'note', check = false, withSound } = {}) {
+/** showToast(text, { action: { label, run, keep }, kind, check, withSound, stay, onHidden })
+ *  → { hide }. stay: it waits until used or swiped away. keep: the action leaves it up (its
+ *  run decides). onHidden(byUser) when it goes. */
+export function showToast(text, { action, kind = 'note', check = false, withSound, stay = false, onHidden } = {}) {
   live.get(kind)?.hide(true);
   const msg = h('p', text);
   const el = h('div.toast', { class: check ? 'with-check' : '' }, check ? inkCheck('ink-check toast-check') : null, msg);
   if (action) {
     el.append(
-      h('button', { type: 'button', onclick: () => { action.run(); hide(); } }, action.label),
+      h('button', { type: 'button', onclick: () => { action.run(); if (!action.keep) hide(); } }, action.label),
     );
   }
   const quiet = reduced();
@@ -37,17 +39,18 @@ export function showToast(text, { action, kind = 'note', check = false, withSoun
   p.set(0);
   let timer = 0;
   let gone = false;
-  function hide(now = false) {
+  function hide(now = false, byUser = false) {
     if (gone) return;
     gone = true;
     clearTimeout(timer);
     if (live.get(kind)?.el === el) live.delete(kind);
+    onHidden?.(byUser);
     if (now) return el.remove();
     p.to(0);
   }
   const wait = () => {
     clearTimeout(timer);
-    timer = setTimeout(hide, action ? MS.toastUndo : MS.toast);
+    if (!stay) timer = setTimeout(hide, action ? MS.toastUndo : MS.toast);
   };
 
   // Swipe down to dismiss: it follows the finger, and goes if pulled far or fast enough.
@@ -71,7 +74,7 @@ export function showToast(text, { action, kind = 'note', check = false, withSoun
     start = null;
     if (dy > 24 || v > 400) {
       drag = Math.max(0, dy);
-      return hide();
+      return hide(false, true);
     }
     const back = createSpring(drag, { response: SPRING.toast, onUpdate: (d) => { drag = d; draw(p.value); } });
     back.to(0);

@@ -2,7 +2,7 @@
 // Other github.io project sites share this origin, so it only ever deletes caches
 // named "budgetbird-…", and only its own old versions.
 // VERSION and FILES are written by `npm run stamp` (scripts/stamp-sw.mjs); a test checks they're current.
-const VERSION = 'budgetbird-9565cd7c71';
+const VERSION = 'budgetbird-d303ad7d25';
 const FILES = [
   './',
   './404.html',
@@ -83,6 +83,7 @@ const FILES = [
   './js/swipe.js',
   './js/toast.js',
   './js/ui.js',
+  './js/update.js',
   './manifest.webmanifest',
   './privacy.html',
   './robots.txt',
@@ -96,9 +97,14 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+      .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))),
   );
+});
+
+// A new version waits until the page's Reload asks it to take over (the first install doesn't
+// wait: there's nothing to replace).
+self.addEventListener('message', (event) => {
+  if (event.data === 'take-over') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

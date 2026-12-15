@@ -1,9 +1,11 @@
 // Before deploying (PRE-DEPLOY.md): kept out of search engines, small images, a 404 page, a
 // privacy page, and updates that reach the phone.
 import { test, expect } from '@playwright/test';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile, cp } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boot } from './boot.js';
+import { boot, stateFor, KEY, TODAY } from './boot.js';
 
 const DOCS = fileURLToPath(new URL('../../docs/', import.meta.url));
 const htmlPages = async () => (await readdir(DOCS)).filter((f) => f.endsWith('.html'));
@@ -154,4 +156,118 @@ test('the privacy page opens offline after one visit', async ({ page, context })
   await expect(page.locator('h1')).toHaveText('Privacy');
   expect(await page.evaluate(() => document.fonts.check('16px Geist'))).toBe(true);
   await context.setOffline(false);
+});
+
+/* ---------- §6 Updates reach the phone ---------- */
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+
+/** Two builds of the app, A (docs/ as it is) and B (one marker and a new cache name, as a
+ *  deploy stamps it), served one at a time at /budget-bird/ by a server of the test's own. */
+async function twoVersions(info) {
+  const dirs = { A: info.outputPath('A'), B: info.outputPath('B') };
+  for (const d of Object.values(dirs)) await cp(DOCS, d, { recursive: true });
+  const index = join(dirs.B, 'index.html');
+  await writeFile(index, (await readFile(index, 'utf8')).replace('<head>', '<head>\n  <meta name="build" content="B">'));
+  const sw = join(dirs.B, 'sw.js');
+  await writeFile(sw, (await readFile(sw, 'utf8')).replace(/const VERSION = '[^']*';/, "const VERSION = 'budgetbird-version-b';"));
+  let live = dirs.A;
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://x').pathname.replace(/^\/budget-bird\//, '');
+    const file = join(live, path === '' ? 'index.html' : path);
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(body);
+    } catch {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/budget-bird/`,
+    deploy: (name) => (live = dirs[name]),
+    close: () => new Promise((ok) => server.close(ok)),
+  };
+}
+
+async function openVersionA(page, site) {
+  await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00`));
+  await page.addInitScript(([key, text]) => localStorage.getItem(key) || localStorage.setItem(key, text), [KEY, JSON.stringify(stateFor())]);
+  await page.goto(site.url);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+}
+const build = (page) => page.evaluate(() => document.querySelector('meta[name="build"]')?.content ?? 'A').catch(() => 'reloading');
+const checkForUpdate = (page) => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+const updateToast = (page) => page.locator('.toast', { hasText: 'New version ready' });
+
+test('a new deploy: the page on A offers Reload, which lands on B with the save unchanged', async ({ page }, info) => {
+  const site = await twoVersions(info);
+  try {
+    await openVersionA(page, site);
+    // The first visit is not an update.
+    await page.waitForTimeout(1500);
+    await expect(updateToast(page)).toHaveCount(0);
+    await page.locator('#dock').getByRole('button', { name: 'Spend', exact: true }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: /^Log MTR/ }).click();
+    await page.waitForTimeout(700);
+    const before = await page.evaluate((k) => localStorage.getItem(k), KEY);
+    site.deploy('B');
+    await checkForUpdate(page);
+    // A keeps running A, and says so; the toast stays until used.
+    await expect(updateToast(page)).toBeVisible();
+    expect(await build(page)).toBe('A');
+    await page.waitForTimeout(7000);
+    await expect(updateToast(page)).toBeVisible();
+    await updateToast(page).getByRole('button', { name: 'Reload' }).click();
+    await expect.poll(() => build(page)).toBe('B');
+    expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe(before);
+    await expect(page.locator('.hero-figure')).toBeVisible();
+    // Only the new cache is left.
+    expect(await page.evaluate(() => caches.keys())).toEqual(['budgetbird-version-b']);
+    await expect(updateToast(page)).toHaveCount(0);
+  } finally {
+    await site.close();
+  }
+});
+
+test('never with a sheet open: the toast waits for the sheet to close', async ({ page }, info) => {
+  const site = await twoVersions(info);
+  try {
+    await openVersionA(page, site);
+    await page.locator('#dock').getByRole('button', { name: 'Spend', exact: true }).click();
+    await page.locator('dialog[open] .sheet').waitFor();
+    site.deploy('B');
+    await checkForUpdate(page);
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => Boolean(r.waiting)))).toBe(true);
+    await page.waitForTimeout(1500);
+    await expect(updateToast(page)).toHaveCount(0);
+    expect(await build(page)).toBe('A');
+    await page.keyboard.press('Escape');
+    await expect(updateToast(page)).toBeVisible();
+    // A sheet opening steps it aside again.
+    await page.locator('#dock').getByRole('button', { name: 'Spend', exact: true }).click();
+    await expect(updateToast(page)).toHaveCount(0);
+    expect(await build(page)).toBe('A');
+  } finally {
+    await site.close();
+  }
+});
+
+test('any change to the app gives the service worker a new cache name', async ({}, info) => {
+  const { expected } = await import('../../scripts/stamp-sw.mjs');
+  const copy = info.outputPath('docs');
+  await cp(DOCS, copy, { recursive: true });
+  const now = await expected();
+  expect((await expected(copy)).version).toBe(now.version);
+  await writeFile(join(copy, 'css/app.css'), (await readFile(join(copy, 'css/app.css'), 'utf8')) + '\n');
+  const next = await expected(copy);
+  expect(next.version).toMatch(/^budgetbird-[0-9a-f]{10}$/);
+  expect(next.version).not.toBe(now.version);
+  // sw.js carries it: the browser sees a changed worker, which is what starts an update.
+  const sw = await readFile(DOCS + 'sw.js', 'utf8');
+  expect(sw).toContain(`const VERSION = '${now.version}';`);
+  expect(sw).not.toContain('skipWaiting()),');
 });

@@ -19,12 +19,14 @@ async function walk(dir) {
   return out;
 }
 
-export async function expected() {
-  const files = (await walk(docs)).map((p) => relative(docs, p).split('\\').join('/')).sort();
+/** The version (a hash of every file's path and bytes, so any change to the app makes a new cache
+ *  name, and with it an update on the phone) and the precache list, for docs/ or a copy of it. */
+export async function expected(dir = docs) {
+  const files = (await walk(dir)).map((p) => relative(dir, p).split('\\').join('/')).sort();
   const hash = createHash('sha256');
   for (const f of files) {
     hash.update(f);
-    hash.update(await readFile(join(docs, f)));
+    hash.update(await readFile(join(dir, f)));
   }
   const list = ['./', ...files.map((f) => `./${f}`)];
   return { version: `budgetbird-${hash.digest('hex').slice(0, 10)}`, list };

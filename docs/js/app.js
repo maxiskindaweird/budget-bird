@@ -17,6 +17,7 @@ import { reduced, flush, hold, capture, play, forget, moneyTexts, swapMoney } fr
 import { prepareFlight, canFly, fly, cancelFlight, pressPoint } from './flight.js';
 import { armAudio, setSoundEnabled, sounds } from './sound.js';
 import { showToast } from './toast.js';
+import { watchUpdates } from './update.js';
 import { closeAllSheets } from './sheet.js';
 import { isIOS, isInstalled } from './platform.js';
 import * as home from './pages/home.js';
@@ -534,5 +535,8 @@ else start(loaded.state, { fresh: loaded.status === 'new' });
 
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) => watchUpdates(reg, () => isReviewing() || isSettingUp() || isLocked() || root.classList.contains('sheet-open')))
+    .catch(() => {});
 }
