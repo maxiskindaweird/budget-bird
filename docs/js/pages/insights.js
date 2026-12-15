@@ -1,6 +1,7 @@
-// Insights: Month, Trends, Due and Habits. Everything here is worked out from the records, and
-// it only shows them: bills are added and changed in Budgets (Due still opens each bill, to
-// mark it paid). The view switch sits just above the tab bar; each view opens with something to read.
+// Insights: Month, Trends and Habits. Everything here is worked out from the records, and it only
+// shows them. Nothing repeats another page (Max, 2026-12-16): the bills (Due, as it was) live in
+// Budgets, and this month's limits too, so Month shows limits only for earlier months. The view
+// switch sits just above the tab bar; each view opens with something to read.
 import { h, append, icon } from '../dom.js';
 import { app } from '../ctx.js';
 import { barRow, limitRow, row, sectionTitle, segmented, summary, field, emptyBird, closeButton } from '../ui.js';
@@ -8,16 +9,11 @@ import { menuButton } from '../menu.js';
 import { inkCheck } from '../motion.js';
 import { columnChart, pairTable } from '../chart.js';
 import { monthView, worthNoticing, incomeVsSpending, spendingSeries, RANGES } from '../logic/insights.js';
-import { budgetMonthFor, budgetMonthLabel, shiftBudgetMonth, inBudgetMonth } from '../logic/budgetMonth.js';
-import { formatShort } from '../logic/dates.js';
+import { budgetMonthFor, budgetMonthLabel, shiftBudgetMonth } from '../logic/budgetMonth.js';
 import { formatMoney, divFloor } from '../logic/money.js';
 import { categoryName } from '../logic/categories.js';
-import { billsByDue } from '../logic/bills.js';
 import { loggingStreak, withinLimitsStreak, milestones } from '../logic/habits.js';
-import { openBillSheet, dueFigure } from '../sheets/bill.js';
 import { openLimitSheet } from '../sheets/limit.js';
-import { openEntrySheet } from '../sheets/entry.js';
-import { sortNewest } from '../logic/ledger.js';
 import { openSheet } from '../sheet.js';
 import { openReview } from '../review.js';
 import { reviewMonths } from '../logic/review.js';
@@ -25,13 +21,17 @@ import { reviewMonths } from '../logic/review.js';
 const VIEWS = [
   ['month', 'Month'],
   ['trends', 'Trends'],
-  ['due', 'Due'],
   ['habits', 'Habits'],
 ];
 const CATS = 4;
 const LIMITS = 3;
-const PAID = 5;
 let view = 'month';
+
+/** Which view Insights opens on next: Home's streak opens Habits. */
+export function showView(v) {
+  if (VIEWS.some(([x]) => x === v)) view = v;
+  offset = 0;
+}
 let offset = 0;
 let range = '30d';
 const open = { cats: false, limits: false };
@@ -110,7 +110,8 @@ function monthPage(state) {
   // Each category's bar is its share of the month's spending, so the bars add up to the whole.
   const whole = v.byCategory.reduce((a, c) => a + c.amount, 0) || 1;
   const cats = open.cats ? v.byCategory : v.byCategory.slice(0, CATS);
-  const limits = [...v.limits].sort((a, b) => b.spent * a.limit - a.spent * b.limit);
+  // This month's limits are in Budgets; an earlier month's are only here.
+  const limits = offset < 0 ? [...v.limits].sort((a, b) => b.spent * a.limit - a.spent * b.limit) : [];
   const shownLimits = open.limits ? limits : limits.slice(0, LIMITS);
 
   return [
@@ -186,39 +187,6 @@ function trendsPage(state) {
   ];
 }
 
-/* ---------- Due ---------- */
-
-function duePage(state) {
-  const bills = billsByDue(state, app.today);
-  const paid = sortNewest(state.entries.filter((e) => e.billId)).slice(0, PAID);
-  const thisMonth = bills.filter((b) => b.overdue || inBudgetMonth(app.bm, b.due)).reduce((a, b) => a + b.bill.amount, 0);
-  const paidThisMonth = state.entries.filter((e) => e.billId && inBudgetMonth(app.bm, e.date)).reduce((a, e) => a + e.amount, 0);
-  const next = bills[0];
-  return [
-    summary({
-      label: 'Due this month',
-      figure: formatMoney(thisMonth),
-      rows: bills.length
-        ? [row('Paid this month', formatMoney(paidThisMonth)), row('Next', next.overdue ? h('strong.row-figure', `${next.bill.name}, overdue`) : `${next.bill.name}, ${formatShort(next.due, app.today)}`)]
-        : [],
-    }),
-    h(
-      'section.section',
-      sectionTitle('Bills'),
-      bills.length
-        ? h('div.rows', bills.map((b) => row(b.bill.name, dueFigure(b), { onclick: () => openBillSheet(b.bill.id) })))
-        : h('div.rows', row('No bills yet', h('span.row-figure.dim', 'Add them in Budgets'))),
-    ),
-    paid.length
-      ? h(
-          'section.section',
-          sectionTitle('Paid recently'),
-          h('div.rows', paid.map((e) => row(e.name, formatMoney(e.amount, { sign: 'out' }), { figureClass: 'out', flip: e.id, onclick: () => openEntrySheet({ entry: e }) }))),
-        )
-      : null,
-  ];
-}
-
 /* ---------- Habits ---------- */
 
 /** A milestone, as a line on a checklist (Max, 2026-12-15: the column of "Not yet" looked odd):
@@ -263,7 +231,7 @@ export function render(root) {
     rerender();
   }, 'View');
   const body =
-    view === 'month' ? monthPage(state) : view === 'trends' ? trendsPage(state) : view === 'due' ? duePage(state) : habitsPage(state);
+    view === 'month' ? monthPage(state) : view === 'trends' ? trendsPage(state) : habitsPage(state);
   root.replaceChildren();
   append(root, body);
   app.setDock(seg.el);

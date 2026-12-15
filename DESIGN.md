@@ -207,7 +207,7 @@ Written by `impeccable document` on 15 Dec 2026 from the shipped code in `docs/`
 
 Budget Bird is a ledger kept in a pocket sketchbook. Every edge on screen is drawn with the same pen: 1.5px slate ink for borders and outlines, a softer line between rows, and no shadows. Colour is rationed the way a careful painter rations watercolour: a tint inside the bars, a soft blot behind the empty-state bird, a gold dab under the selected tab, and nothing behind the money. The one figure that matters, Available to spend, is set large in Newsreader. Everything else is a one-line row: name on the left, figure on the right.
 
-It is a tool used one-handed, often in a queue straight after paying. Reading lives at the top of each screen and reaching lives at the bottom: the top quarter holds nothing to tap, and the main actions sit in the dock just above the tab bar. Motion is physical but calm. Critically damped springs start from whatever is on screen, so any motion can be interrupted.
+It is a tool used one-handed, often in a queue straight after paying. Reading lives at the top of each screen and reaching lives at the bottom: the top quarter holds nothing to tap (Home's Settings gear is Max's one exception), and the main actions sit in the dock just above the tab bar. Motion is physical but calm. Critically damped springs start from whatever is on screen, so any motion can be interrupted.
 
 It rejects the stock finance-app look: no gradients, glass, glows, drop shadows, coloured icon tiles, all-caps labels or decorative charts. The dark themes keep the ink lines and drop the watercolour.
 
@@ -325,7 +325,7 @@ Weight 600 is kept for an error, a destructive confirmation, Undo in a toast and
 - **One spacing scale.** 4, 8, 12, 16, 20 and 32px, and no other value for a margin, padding or gap (`tests/ui/type.spec.js` checks). 32px between sections; 12px from a section heading to its first row.
 - **Fixed heights.** Header 44px (the bird 28px tall), rows, fields and buttons 44px, chips 36px to the eye inside a 44px tap area, tab bar 54px plus the safe area.
 - **A summary first.** Every page opens with a dim label, an optional figure and plain rows. Nothing in it can be tapped.
-- **Reach.** Nothing tappable sits in the top 25% of the screen at 390×844 or 430×932; the hero figure and Home's Total are the two exceptions. Main actions sit in the dock above the tab bar (Home's Income and Spend, Activity's Search and Filter, Insights' views, Settings' Done) or under their list (New bill, Set a limit, New goal). `tests/ui/reach.spec.js` checks both sizes.
+- **Reach.** Nothing tappable sits in the top 25% of the screen at 390×844 or 430×932; the hero figure, Home's Total and the Settings gear at the top right of Home are the exceptions (Max chose the gear over a Settings row at the bottom of Home, 2026-12-16). Main actions sit in the dock above the tab bar (Home's Income and Spend, Activity's Search and Filter, Insights' views, Settings' Done) or under their list (New bill, Set a limit, New goal). `tests/ui/reach.spec.js` checks both sizes.
 - **Heights.** Home fits 390×844 without scrolling. Every other page is 500 to 1,350px tall at 390px wide, except Money owed with nobody owing anything, which is only the bird: no totals above it (Max, 2026-12-15).
 - **Fixed and clean** (Max, 2026-12-15: "get rid of this scrolling thing"). The page never rubber-bands past its ends (`overscroll-behavior: none`). With a sheet open, a finger moves only what can scroll, and only while it can: a drag anywhere else, or past a scroller's end, or with two fingers, does nothing, so iOS never drags the screen around under the keyboard. The page itself (`#main`) never draws a focus ring when focus falls back to it: on iPhone that ring was a black line across Money owed.
 - **An app, not a document** (Max, 2026-12-15). A long press on a button, row, tab or sheet never selects its words or opens the copy menu; typing fields still do, and the privacy and 404 pages stay selectable.
@@ -380,9 +380,10 @@ A 51×31px capsule on the bar track with an ink edge. Turned on, Coin Gold fades
 Only around a block that holds controls (the switches in Settings, Automatic saving in Goals): Card White, ink edge, 16px corners and padding.
 
 ### Navigation
-- **Tab bar:** Home, Activity, Budgets, Goals and Insights, 54px, on the page colour under a 1.5px ink rule. Labels are 11px Dim Slate; the current tab is Ink Navy, with a gold watercolour blot under its icon in Budget Bird. Settings and Money owed keep the tab they came from marked. Money owed opens from Settings, from the end of Activity (left out of search and filter results) and, while someone owes you, from Home.
+- **Tab bar:** Home, Activity, Budgets, Goals and Insights, 54px, on the page colour under a 1.5px ink rule. Labels are 11px Dim Slate; the current tab is Ink Navy, with a gold watercolour blot under its icon in Budget Bird. Settings and Money owed keep the tab they came from marked. Money owed opens from the end of Activity (left out of search and filter results) and, while anyone owes anything, from Home's figures; it isn't a setting, so Settings has no row for it (Max, 2026-12-16).
+- **No page repeats another** (Max, 2026-12-16). Bills live in Budgets only (Insights → Due is gone), and this month's limits too: Insights → Month lists limits only for earlier months. Insights is Month, Trends and Habits.
 - **Dock:** a strip on the page colour just above the tab bar, under a soft-line rule, with 8px padding. It holds the current page's controls.
-- **Header:** 44px, the bird at 28px beside the page title in Newsreader. No controls.
+- **Header:** 44px, the bird at 28px beside the page title in Newsreader. On Home, a 44px Settings gear sits at the right, its edge on the column; every other header has no controls.
 
 ### Sheets
 Card White, 22px top corners, an ink edge and a grabber, the title in Newsreader 20px. At most 70% of the screen tall and 560px wide. A sheet springs up (about 350ms) and can be dragged down. Its buttons sit in a footer, [Cancel][main] or [Close][main]; any other action is a text link above it. Nothing scrolls it on the way up: it is not a scroller, because Safari brings the focused control into view a frame late, while the sheet is still below the screen. With the keyboard up, the sheet sits on the keyboard and is never taller than the screen left above it (less the status bar and 24px), so its top stays in sight however iOS pans; the gap kept for the home indicator goes, and the field being typed in stays in view. Field labels fit their 92px on one line ("Who", not "Who do you owe?").
@@ -395,6 +396,9 @@ Inverted: Ink Navy with page-coloured text, 16px corners, 52px tall, just above 
 
 ### Available to spend
 An eye beside the label says a tap hides the amounts (Max, 2026-12-15); it is crossed out while they are hidden. The eye and the figure do the same; for screen readers the figure is the one button.
+
+### Home
+Top to bottom (Max approved the mock, 2026-12-16): Available to spend; Total and In goals; This month; then up to four small figures, two to a row, each a dim label over its value with a dim chevron, as Total has; then Goals, the two closest to done with their bars and a percentage. The figures put first, in bold, what needs action now (two at most: goals holding more than the total, a bill due within 3 days, a limit at 80% or over, then a backup that's due), then Spent today, the next bill ("Bill due in 4 days" over its name), Owed to you or You owe, and the logging streak. Each opens where it's dealt with: the bill, Budgets, Goals, Back up now, Activity, Money owed, Insights → Habits. It all fits 390×844 without scrolling.
 
 ### Empty states
 The bird with one plain line under it, centred, broken into even lines.

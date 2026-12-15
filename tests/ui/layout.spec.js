@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 import { boot, settle } from './boot.js';
 
 const PAGES = ['home', 'activity', 'budgets', 'goals', 'insights', 'settings'];
-const VIEWS = ['Trends', 'Due', 'Habits'];
+const VIEWS = ['Trends', 'Habits'];
 
 /** Elements inside `scope` whose box leaves the gutter, as "tag.class [left–right]". */
 function crossings(page, scope) {

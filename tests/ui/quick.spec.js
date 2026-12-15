@@ -217,8 +217,8 @@ test.describe('the bird checks when a spend first goes over a limit', () => {
     await expect(hero(page)).toHaveText('HK$1,993.60');
     await expect(page.locator('.toast', { hasText: /limit/ })).toHaveCount(0);
     expect(s.ui.alertsShown).toEqual(expect.arrayContaining(['2026-12-01|food|over']));
-    // It still shows under Needs attention.
-    await expect(page.locator('section[data-page=home] .attention')).toContainText('Food');
+    // It still shows on Home, as a figure in bold.
+    await expect(page.locator('section[data-page=home] .glance.urgent', { hasText: 'Food' })).toHaveText('FoodOver limit');
   });
 
   test('a preset chip that crosses its limit asks, Change it keeps the sheet open; once over, the next one saves at once', async ({ page }) => {
@@ -307,9 +307,8 @@ test.describe('the bird checks when a spend first goes over a limit', () => {
     await page.keyboard.press('Escape');
     await settle(page, 600);
     // A bill paid
-    await page.getByRole('link', { name: 'Insights' }).click();
-    await page.locator('#dock').getByRole('button', { name: 'Due', exact: true }).click();
-    await page.locator('button.row', { hasText: 'Phone plan' }).first().click();
+    await page.getByRole('link', { name: 'Budgets' }).click();
+    await page.locator('section[data-page=budgets] button.row', { hasText: 'Phone plan' }).first().click();
     await page.getByRole('button', { name: 'Mark as paid' }).click();
     await settle(page, 1200);
     expect(await checks(page)).toBe(0);

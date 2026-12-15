@@ -305,6 +305,11 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Settings, at the top right of Home: Max's one exception to nothing tappable in the top quarter
+   (2026-12-16). A 44px target; the gear's right edge lines up with the column. */
+.header-btn {
+  margin-right: -12px;
+}
 .tabs {
   position: fixed;
   left: 0;
@@ -753,7 +758,8 @@ a.row:active {
   overflow-x: clip;
 }
 /* Two small figures side by side under the balance. */
-.figures {
+.figures,
+.glances {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
@@ -2111,7 +2117,8 @@ dialog.bird-check::backdrop {
 
 /* Home's balance and Total are buttons (hide amounts; fix my balance): they look like figures. */
 button.hero-figure,
-.figure-btn {
+.figure-btn,
+.glance-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2134,14 +2141,33 @@ button.hero-figure {
 button.hero-figure.out {
   color: var(--money-out);
 }
-.figure-btn {
+.figure-btn,
+.glance-btn {
   min-height: 44px;
   margin: -12px 0;
   border-radius: var(--r-control);
 }
 button.hero-figure:active,
-.figure-btn:active {
+.figure-btn:active,
+.glance-btn:active {
   background: var(--press);
+}
+/* Home's small figures under This month, two to a row: each opens where it's dealt with. A long
+   one (a bill's name) is cut with an ellipsis before its chevron. */
+.glances {
+  margin-top: 32px;
+  row-gap: 20px;
+}
+.glance {
+  min-width: 0;
+}
+.glance-btn {
+  max-width: 100%;
+}
+.glance-btn > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Total opens Fix my balance: a dim chevron after the figure says it opens something. */
 .figure-chevron {

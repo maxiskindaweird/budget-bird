@@ -166,9 +166,8 @@ test('a budget alert fires once per budget month and goes when its spending is u
 });
 
 test('Mark as paid twice logs one payment', async ({ page }) => {
-  await boot(page, { route: 'insights' });
-  await page.getByRole('button', { name: 'Due', exact: true }).click();
-  await page.locator('button.row', { hasText: 'Phone plan' }).first().click();
+  await boot(page, { route: 'budgets' });
+  await page.locator('section[data-page=budgets] button.row', { hasText: 'Phone plan' }).first().click();
   const before = (await saved(page)).entries.filter((e) => e.billId === 'b1').length;
   await page.getByRole('button', { name: 'Mark as paid' }).dblclick();
   await settle(page);
@@ -177,7 +176,7 @@ test('Mark as paid twice logs one payment', async ({ page }) => {
   expect(paid.filter((e) => e.dueDate === '2026-12-15')).toHaveLength(1);
 });
 
-test('bills live in Budgets below Limits, with New bill; Insights → Due only shows them', async ({ page }) => {
+test('bills live in Budgets below Limits, with New bill, and nowhere else: Insights has no Due', async ({ page }) => {
   await boot(page, { route: 'budgets' });
   const budgets = page.locator('section[data-page=budgets]');
   await expect(budgets.locator('h2.section-title')).toHaveText(['Limits', 'Bills', 'No limit']);
@@ -186,18 +185,18 @@ test('bills live in Budgets below Limits, with New bill; Insights → Due only s
   await expect(page.locator('dialog.sheet-host[open]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await settle(page, 600);
+  // Nothing repeats another page (Max, 2026-12-16): Insights is Month, Trends and Habits.
   await page.getByRole('link', { name: 'Insights' }).click();
-  await page.locator('#dock').getByRole('button', { name: 'Due', exact: true }).click();
-  await expect(page.locator('section[data-page=insights] button.row', { hasText: 'Phone plan' }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New bill' })).toHaveCount(0);
-  // With no bills, Due says where they are added.
-  const s = stateFor();
-  s.bills = [];
-  s.entries = s.entries.filter((e) => !e.billId);
-  await page.evaluate(([k, t]) => localStorage.setItem(k, t), ['budgetbird.state.v1', JSON.stringify(s)]);
-  await page.reload();
-  await page.locator('#dock').getByRole('button', { name: 'Due', exact: true }).click();
-  await expect(page.locator('section[data-page=insights] .row', { hasText: 'No bills yet' })).toHaveText('No bills yetAdd them in Budgets');
+  await expect(page.locator('#dock .segmented button')).toHaveText(['Month', 'Trends', 'Habits']);
+  await expect(page.locator('section[data-page=insights] button.row', { hasText: 'Phone plan' })).toHaveCount(0);
+});
+
+test('Insights → Month shows limits only for earlier months; this month’s are in Budgets', async ({ page }) => {
+  await boot(page, { route: 'insights' });
+  const insights = page.locator('section[data-page=insights]');
+  await expect(insights.getByRole('heading', { name: 'Limits' })).toHaveCount(0);
+  await insights.getByRole('button', { name: 'Earlier month' }).click();
+  await expect(insights.getByRole('heading', { name: 'Limits' })).toBeVisible();
 });
 
 test('Set a limit: a menu of the categories without one opens the limit sheet', async ({ page }) => {
@@ -322,7 +321,8 @@ test('Settings opens from Home and leaves by Done or any tab', async ({ page }) 
   await openSettings(page);
   await page.getByRole('link', { name: 'Goals' }).click();
   await expect(page.locator('#page-title')).toHaveText('Goals');
-  expect(await page.locator('header button, header a').count()).toBe(0);
+  // Away from Home the header holds only the title (the gear is Home's).
+  expect(await page.locator('header button:visible, header a:visible').count()).toBe(0);
 });
 
 test('user text is shown as text, never as markup', async ({ page }) => {
@@ -337,26 +337,76 @@ test('user text is shown as text, never as markup', async ({ page }) => {
   expect(await page.evaluate(() => [window.__x, document.querySelectorAll('main img').length])).toEqual([undefined, 0]);
 });
 
-test('Home lists only what needs action: a bill due within 3 days and a budget at 80%+', async ({ page }) => {
-  const attention = (p) => p.locator('section[data-page=home] .attention');
+test('Home’s figures: what needs action first, in bold; then today, the next bill, money owed, the streak', async ({ page }) => {
+  const labels = (p) => p.locator('section[data-page=home] .glance .figure-label');
   const backedUp = stateFor();
   backedUp.ui.lastBackupAt = new Date('2026-12-10T10:00:00').getTime();
   await boot(page, { state: backedUp });
-  await expect(attention(page)).toHaveCount(0);
-  await expect(page.locator('section[data-page=home]')).not.toContainText('Recent');
+  // Phone plan is due on 15 Dec, in 4 days: not yet in bold. 13 days logged in a row.
+  await expect(labels(page)).toHaveText(['Spent today', 'Bill due in 4 days', 'Streak']);
+  await expect(page.locator('section[data-page=home] .glance.urgent')).toHaveCount(0);
+  await expect(page.locator('section[data-page=home] .glance')).toHaveText(['Spent todayHK$71.00', 'Bill due in 4 daysPhone plan', 'Streak13 days in a row']);
 
   const s = stateFor();
-  // Gym is due in 3 days (listed); Phone plan in 4 (not listed).
+  // Gym is due in 3 days and Food is at 93%: both first, in bold; the backup that's due waits.
   s.bills.push({ id: 'b3', name: 'Gym', amount: 5000, categoryId: 'fun', start: '2026-12-14', every: { unit: 'month', n: 1 }, skipped: [] });
   s.budgets = s.budgets.map((b) => (b.categoryId === 'food' ? { ...b, limit: 70000 } : b)); // food at 93%
+  s.owed = [{ id: 'o1', dir: 'out', person: 'Ben', amount: 4000, categoryId: 'fun', date: '2026-12-09', createdAt: 1 }];
   await page.evaluate(([k, t]) => localStorage.setItem(k, t), ['budgetbird.state.v1', JSON.stringify(s)]);
   await page.reload();
-  const rows = attention(page).locator('.row');
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toHaveText('GymDue in 3 days');
-  await expect(rows.nth(1)).toHaveText('Food93% used');
-  await rows.nth(0).click();
+  const figures = page.locator('section[data-page=home] .glance');
+  await expect(figures).toHaveText(['Bill due in 3 daysGym', 'Food93% used', 'Spent todayHK$71.00', 'You oweHK$40.00']);
+  await expect(page.locator('section[data-page=home] .glance.urgent')).toHaveCount(2);
+  await expect(figures.nth(0).locator('strong')).toHaveText('Gym');
+  await figures.nth(0).getByRole('button').click();
   await expect(page.getByRole('heading', { name: 'Gym' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await settle(page, 600);
+  // Each opens where it's dealt with.
+  await figures.nth(1).getByRole('button').click();
+  await expect(page.locator('#page-title')).toHaveText('Budgets');
+  await page.getByRole('link', { name: 'Home' }).click();
+  await figures.nth(2).getByRole('button').click();
+  await expect(page.locator('#page-title')).toHaveText('Activity');
+  await page.getByRole('link', { name: 'Home' }).click();
+  await figures.nth(3).getByRole('button').click();
+  await expect(page.locator('#page-title')).toHaveText('Money owed');
+});
+
+test('the streak opens Insights → Habits; Home’s goals are the two closest to done and open the goal', async ({ page }) => {
+  const s = stateFor();
+  s.ui.lastBackupAt = new Date('2026-12-10T10:00:00').getTime();
+  s.goals.push({ id: 'g9', name: 'Bike', target: 100000, deadline: null });
+  await boot(page, { state: s });
+  const goals = page.locator('section[data-page=home] .section', { hasText: 'Goals' }).locator('.bar-row');
+  await expect(goals).toHaveText(['New headphones25%', 'Emergency fund15%']);
+  await goals.first().click();
+  await expect(page.getByRole('heading', { name: 'New headphones' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await settle(page, 600);
+  await page.locator('section[data-page=home] .glance', { hasText: 'Streak' }).getByRole('button').click();
+  await expect(page.locator('#page-title')).toHaveText('Insights');
+  await expect(page.locator('#dock').getByRole('button', { name: 'Habits' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Settings opens from the gear at the top right of Home, and only Home has it', async ({ page }) => {
+  await boot(page);
+  await expect(page.locator('section[data-page=home]')).not.toContainText('Settings');
+  const gear = page.getByRole('button', { name: 'Settings', exact: true });
+  await expect(gear).toBeVisible();
+  const box = await gear.boundingBox();
+  expect(box.x + box.width).toBeGreaterThan(390 - 20);
+  expect(box.y).toBeLessThan(60);
+  for (const route of ['activity', 'budgets', 'goals', 'insights']) {
+    await page.getByRole('link', { name: route[0].toUpperCase() + route.slice(1) }).click();
+    await expect(gear).toBeHidden();
+  }
+  await page.getByRole('link', { name: 'Home' }).click();
+  await gear.click();
+  await expect(page.locator('#page-title')).toHaveText('Settings');
+  await expect(gear).toBeHidden();
+  // Money owed isn't a setting: it opens from Home and from the end of Activity.
+  await expect(page.locator('section[data-page=settings]')).not.toContainText('Money owed');
 });
 
 test('This month on Home: the meter against all limits, or a way to set one', async ({ page }) => {

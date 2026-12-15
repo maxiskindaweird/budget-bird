@@ -82,7 +82,6 @@ const PAGES = [
   ['settings', null],
   ['insights', null],
   ['insights', (p) => p.getByRole('button', { name: 'Trends', exact: true }).click()],
-  ['insights', (p) => p.getByRole('button', { name: 'Due', exact: true }).click()],
   ['insights', (p) => p.getByRole('button', { name: 'Habits', exact: true }).click()],
   ['home', (p) => p.getByRole('button', { name: 'Spend', exact: true }).click()],
   ['goals', (p) => p.locator('.row', { hasText: 'Emergency fund' }).click()],

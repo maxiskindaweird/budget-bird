@@ -1,6 +1,6 @@
 // Settings: the last backup with Back up now at the top, then appearance; then switches (sounds,
 // the bird, the over-budget check, hide amounts, Face ID, the icon badge); then the money set-up
-// rows (month start, currency, quick spends, categories, money owed); then Get
+// rows (month start, currency, quick spends, categories); then Get
 // started, CSV and, on its own line, reset and Privacy. Done sits in the dock above the tabs (as on Money
 // owed), or any tab leaves. Rows that open a list show a down chevron; rows that open a place, a
 // right one.
@@ -21,7 +21,6 @@ import { formatShort, todayISO } from '../logic/dates.js';
 import { currencySymbol, symbolIn } from '../logic/money.js';
 import { currencyList, currencyName } from '../logic/currency.js';
 import { activeCount } from '../logic/categories.js';
-import { owedLink } from './owed.js';
 import { backupFileName, BACKUP_AFTER_DAYS } from '../logic/reminders.js';
 import { createLock, checkLock, canLock } from '../lock.js';
 import { allowBadge, updateBadge } from '../badge.js';
@@ -179,7 +178,8 @@ function selectRow(label, select, shown) {
   );
 }
 
-/** Month start and currency, then quick spends, categories and money owed. Fix my balance is a
+/** Month start and currency, then quick spends and categories. Money owed isn't a setting (Max,
+ *  2026-12-16): it opens from Home while someone owes, and from the end of Activity. Fix my balance is a
  *  tap on Total (with its chevron) on Home: a row here would push the page past 1,350px. */
 function listsSection(state) {
   const spends = state.presets.filter((p) => p.type === 'out');
@@ -201,7 +201,6 @@ function listsSection(state) {
       selectRow('Currency', currency, currencyName(currencyOf(state))),
       row('Quick spends', linkEnd(`${spends.length} of ${MAX_PRESETS}`), { onclick: openQuickSpends, label: 'Edit quick spends' }),
       row('Categories', linkEnd(String(activeCount(state))), { onclick: openCategories, label: 'Edit categories' }),
-      owedLink(state),
     ),
   );
 }

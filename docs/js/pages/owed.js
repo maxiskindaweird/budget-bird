@@ -8,7 +8,7 @@ import { formatMoney } from '../logic/money.js';
 import { owedSummary, owedLabel } from '../logic/owed.js';
 import { openOwedItem, openOwedForm } from '../sheets/owed.js';
 
-/** The row that opens this page, in Settings and at the end of Activity: what's owed, net. */
+/** The row that opens this page at the end of Activity: what's owed, net. */
 export function owedLink(state) {
   const { toYouTotal, youOweTotal } = owedSummary(state);
   const net = toYouTotal || youOweTotal ? formatMoney(toYouTotal - youOweTotal, { compact: true, sign: 'auto' }) : 'None';

@@ -258,6 +258,9 @@ function updateChrome(route) {
   root.dataset.route = route;
   document.getElementById('page-title').textContent = TITLES[route];
   document.title = route === 'home' ? 'Budget Bird' : `${TITLES[route]} · Budget Bird`;
+  // Settings opens from a gear at the top right of Home (Max, 2026-12-16: the row at the bottom
+  // of Home looked out of place); on every other page the header holds only the title.
+  document.getElementById('settings-btn').hidden = route !== 'home';
   // Settings and Money owed sit inside the tab they were opened from (Home): it stays marked.
   const tabOf = SIDE.has(route) ? lastTab : route;
   for (const tab of document.querySelectorAll('.tab')) {
@@ -490,6 +493,7 @@ function wire() {
     e.preventDefault();
     go(tab.dataset.page);
   });
+  document.getElementById('settings-btn').addEventListener('click', () => go('settings'));
   window.addEventListener('popstate', () => app.state && show(routeFromHash()));
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);

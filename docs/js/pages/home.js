@@ -1,18 +1,25 @@
-// Home fits on one screen: what's free to spend (tap it to hide every amount), the total
-// (tap it to fix the balance; a chevron says so) and what's in goals, the This month meter,
-// anything that needs action now (goals short, a bill, a budget, a backup), money owed to you,
-// then Settings. Spend and Income sit in the dock just above the tabs, Spend on the right,
-// where a thumb rests (Max, 2026-12-15).
+// Home fits on one screen: what's free to spend (tap it, or the eye, to hide every amount), the
+// total (tap it to fix the balance; a chevron says so) and what's in goals, the This month meter,
+// then up to four small figures and the two goals closest to done (Max approved the mock,
+// 2026-12-16). The figures put first, in bold, anything that needs action now (goals short, a bill
+// due within 3 days, a limit at 80%, a backup due), then what's spent today, the next bill, money
+// owed and the logging streak. Each opens where it's dealt with. Settings is the gear at the top
+// right. Spend and Income sit in the dock just above the tabs, Spend on the right, where a thumb
+// rests (Max, 2026-12-15).
 import { h, append, icon } from '../dom.js';
 import { app } from '../ctx.js';
 import { countTo } from '../motion.js';
-import { row, sectionTitle, monthMeter } from '../ui.js';
-import { totals, periodTotals } from '../logic/ledger.js';
+import { row, sectionTitle, monthMeter, barRow } from '../ui.js';
+import { totals, periodTotals, goalSaved } from '../logic/ledger.js';
 import { formatMoney, divFloor, amountsHidden } from '../logic/money.js';
 import { needsAttention, ATTENTION_MAX } from '../logic/suggest.js';
 import { monthMeter as meterFor } from '../logic/meter.js';
 import { backupReminder } from '../logic/reminders.js';
 import { owedSummary } from '../logic/owed.js';
+import { billsByDue } from '../logic/bills.js';
+import { loggingStreak } from '../logic/habits.js';
+import { diffDays } from '../logic/dates.js';
+import { showView } from './insights.js';
 import { entryPair } from '../sheets/entry.js';
 import { openFixBalance } from '../sheets/fix.js';
 
@@ -64,39 +71,79 @@ function thisMonth(state) {
   return h('section.section', monthMeter(m, 'home:month', () => app.go('budgets')));
 }
 
-function attentionRow(it) {
-  if (it.kind === 'short') return row('Goals hold more than you have', h('strong.row-figure', money(it.short)), { onclick: () => app.go('goals'), label: `Goals hold ${money(it.short)} more than you have` });
-  if (it.kind === 'bill') {
-    const when = it.overdue
-      ? h('strong.row-figure', 'Overdue')
-      : h('span.row-figure', it.days === 0 ? 'Due today' : it.days === 1 ? 'Due tomorrow' : `Due in ${it.days} days`);
-    return row(it.name, when, { onclick: () => app.open.bill?.(it.id) });
-  }
-  const fig = it.level === 'over' ? h('strong.row-figure', 'Over limit') : h('span.row-figure', `${divFloor(it.spent * 100, it.limit)}% used`);
-  return row(it.name, fig, { onclick: () => app.go('budgets') });
+/** When a bill is due, as a figure's label, so the value is the bill's name alone. */
+function dueWords(days, overdue) {
+  if (overdue) return 'Bill overdue';
+  return days === 0 ? 'Bill due today' : days === 1 ? 'Bill due tomorrow' : `Bill due in ${days} days`;
 }
 
-/** Back up your data, with the days since the last backup; a tap starts the backup. */
-function backupRow(reminder) {
-  const when = reminder.days === null ? 'Never backed up' : `${reminder.days} days ago`;
-  return row('Back up your data', h('span.row-figure', when), { onclick: () => app.open.backup?.(), label: `Back up your data. ${reminder.days === null ? 'Never backed up' : `Last backup ${when}`}` });
+/** One small figure that opens where it's dealt with: a dim label over its value, and a dim
+ *  chevron, like Total. Bold when it needs action now. value: text, or a node that counts. */
+function glance(label, value, onclick, { urgent = false, name = label } = {}) {
+  const shown = h(urgent ? 'strong' : 'span', value);
+  return h(
+    'div.figure.glance',
+    { class: urgent ? 'urgent' : '' },
+    h('dt.figure-label', label),
+    h('dd.figure-value', h('button.glance-btn', { type: 'button', aria: { label: name }, onclick }, shown, icon('chevron', 'icon figure-chevron'))),
+  );
 }
 
-/** Only when something needs action: goals holding more than the total, a bill overdue or due
- *  within 3 days, a budget at 80%+, or a backup that's due. Two rows at most, the backup last. */
-function attention(state) {
-  const items = needsAttention(state, app.today).map(attentionRow);
+/** Up to four figures: what needs action now first (two at most, the backup last), then what's
+ *  spent today, the next bill, money owed, and the days logged in a row. */
+function glances(state) {
+  const hidden = amountsHidden();
+  const urgent = needsAttention(state, app.today).map((it) => {
+    if (it.kind === 'short') return glance('Goals short by', money(it.short), () => app.go('goals'), { urgent: true, name: `Goals hold ${hidden ? 'more' : money(it.short) + ' more'} than you have` });
+    if (it.kind === 'bill') return { bill: it.id, el: glance(dueWords(it.days, it.overdue), it.name, () => app.open.bill?.(it.id), { urgent: true, name: `${dueWords(it.days, it.overdue)}: ${it.name}` }) };
+    const fig = it.level === 'over' ? 'Over limit' : `${divFloor(it.spent * 100, it.limit)}% used`;
+    return glance(it.name, fig, () => app.go('budgets'), { urgent: true, name: `${it.name}, ${fig}` });
+  });
   const reminder = backupReminder(state, app.today);
-  if (reminder) items.push(backupRow(reminder));
-  if (!items.length) return null;
-  return h('section.section.attention', sectionTitle('Needs attention'), h('div.rows', items.slice(0, ATTENTION_MAX)));
+  if (reminder) {
+    const when = reminder.days === null ? 'Never' : `${reminder.days} days ago`;
+    urgent.push(glance('Last backup', when, () => app.open.backup?.(), { urgent: true, name: `Back up your data. ${reminder.days === null ? 'Never backed up' : `Last backup ${when}`}` }));
+  }
+  const first = urgent.slice(0, ATTENTION_MAX);
+  const out = first.map((u) => u.el ?? u);
+
+  const today = h('span');
+  countTo(today, 'home:today', periodTotals(state.entries, { start: app.today, end: app.today }).spending, money);
+  out.push(glance('Spent today', today, () => app.go('activity'), { name: 'Spent today. Open Activity' }));
+
+  const next = billsByDue(state, app.today)[0];
+  if (next && !first.some((u) => u.bill === next.bill.id)) {
+    const when = dueWords(diffDays(app.today, next.due), next.overdue);
+    out.push(glance(when, next.bill.name, () => app.open.bill?.(next.bill.id), { name: `${when}: ${next.bill.name}` }));
+  }
+
+  const { toYouTotal, youOweTotal } = owedSummary(state);
+  if (toYouTotal || youOweTotal) {
+    const label = toYouTotal ? 'Owed to you' : 'You owe';
+    const amount = h('span');
+    countTo(amount, 'home:owed', toYouTotal || youOweTotal, money);
+    out.push(glance(label, amount, () => app.go('owed', { push: true }), { name: `${label}. Open Money owed` }));
+  }
+
+  const streak = loggingStreak(state, app.today).current;
+  if (streak > 1) {
+    out.push(glance('Streak', `${streak} days in a row`, () => { showView('habits'); app.go('insights'); }, { name: `Logged ${streak} days in a row. Open Habits` }));
+  }
+  return h('dl.glances', out.slice(0, 4));
 }
 
-/** Money owed to you, only while someone owes you. It opens the Owed page. */
-function owedRow(state) {
-  const { toYouTotal } = owedSummary(state);
-  if (!toYouTotal) return null;
-  return h('section.section.owed-link', h('div.rows', row('Owed to you', h('span.row-figure', money(toYouTotal)), { onclick: () => app.go('owed', { push: true }) })));
+/** The two goals closest to done, still to reach first; a tap opens the goal. */
+function goalsSection(state) {
+  if (!state.goals.length) return null;
+  const goals = state.goals
+    .map((g) => ({ g, f: Math.min(1, goalSaved(state, g.id) / g.target) }))
+    .sort((a, b) => (a.f >= 1) - (b.f >= 1) || b.f - a.f)
+    .slice(0, 2);
+  return h(
+    'section.section',
+    sectionTitle('Goals'),
+    h('div.rows', goals.map(({ g, f }) => barRow(g.name, `${Math.floor(f * 100)}%`, f, `home-goal:${g.id}`, { kind: 'goal', onclick: () => app.open.goal?.(g.id) }))),
+  );
 }
 
 export function render(root) {
@@ -143,9 +190,8 @@ export function render(root) {
     h('div.hero', label, hero),
     h('dl.figures', figure('Total', total), figure('In goals', reserved)),
     thisMonth(state),
-    attention(state),
-    owedRow(state),
-    h('section.section.settings-link', h('div.rows', row('Settings', icon('chevron', 'icon dim'), { onclick: () => app.go('settings') }))),
+    glances(state),
+    goalsSection(state),
   );
   app.setDock(entryPair());
 }

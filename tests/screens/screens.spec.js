@@ -18,7 +18,6 @@ const PAGES = [
   ['goals', 'goals'],
   ['insights-month', 'insights'],
   ['insights-trends', 'insights', (p) => p.getByRole('button', { name: 'Trends', exact: true }).click()],
-  ['insights-due', 'insights', (p) => p.getByRole('button', { name: 'Due', exact: true }).click()],
   ['insights-habits', 'insights', (p) => p.getByRole('button', { name: 'Habits', exact: true }).click()],
   ['settings', 'settings'],
 ];

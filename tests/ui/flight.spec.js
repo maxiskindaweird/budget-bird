@@ -246,9 +246,8 @@ test('a goal reached: one loop, a 600ms stop on the goal, and gone within 1.1s o
 });
 
 test('a bill paid where Available to spend isn’t on screen: a gentle arc across instead', async ({ page }) => {
-  await boot(page, { route: 'insights' });
-  await page.locator('#dock').getByRole('button', { name: 'Due', exact: true }).click();
-  await page.locator('button.row', { hasText: 'Phone plan' }).first().click();
+  await boot(page, { route: 'budgets' });
+  await page.locator('section[data-page=budgets] button.row', { hasText: 'Phone plan' }).first().click();
   await record(page, 2400);
   await page.getByRole('button', { name: 'Mark as paid' }).click();
   const fr = await frames(page);

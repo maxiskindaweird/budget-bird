@@ -421,13 +421,13 @@ test('owed: a split spend, a part repayment and what you owe, with exact cents',
   await settle(page);
   await expect(totalText(page)).toHaveText('HK$4,093.60');
   await expect(hero(page)).toHaveText('HK$2,293.60');
-  const owedRow = page.locator('section[data-page=home] .owed-link .row');
+  const owedRow = page.locator('section[data-page=home] .glance', { hasText: 'Owed to you' });
   await expect(owedRow).toHaveText('Owed to youHK$225.00');
   let s = await saved(page);
   expect(s.entries.find((e) => e.name === 'Dim sum')).toMatchObject({ amount: 30000, share: 7500 });
 
   // Part paid back: HK$100. The rest stays owed; Total goes up; it isn't income.
-  await owedRow.click();
+  await owedRow.getByRole('button').click();
   await expect(page.locator('#page-title')).toHaveText('Money owed');
   await page.locator('section[data-page=owed] button.row', { hasText: 'Dim sum (split)' }).click();
   await page.locator('dialog[open] .amount-field input').fill('100');
@@ -505,9 +505,12 @@ test('Back up now: cancelling the share sheet records nothing', async ({ page })
 test('backup reminder on Home: anything entered and never backed up, or 14+ days; a tap backs up', async ({ page }) => {
   await mockShare(page);
   await boot(page);
-  const row = page.locator('section[data-page=home] .attention button.row', { hasText: 'Back up your data' });
-  await expect(row).toHaveText('Back up your dataNever backed up');
-  await row.click();
+  // The first of Home's figures, in bold (Max approved the new Home, 2026-12-16).
+  const row = page.locator('section[data-page=home] .glance.urgent', { hasText: 'Last backup' });
+  await expect(row).toHaveText('Last backupNever');
+  await expect(page.locator('section[data-page=home] .glance').first()).toHaveText('Last backupNever');
+  await expect(row.getByRole('button', { name: 'Back up your data. Never backed up' })).toBeVisible();
+  await row.getByRole('button').click();
   await expect(row).toHaveCount(0);
   expect(await page.evaluate(() => window.__shared.length)).toBe(1);
   for (const [days, shown] of [[13, false], [14, true]]) {
@@ -517,7 +520,7 @@ test('backup reminder on Home: anything entered and never backed up, or 14+ days
     await page.reload();
     await settle(page, 400);
     await expect(row).toHaveCount(shown ? 1 : 0);
-    if (shown) await expect(row).toHaveText('Back up your data14 days ago');
+    if (shown) await expect(row).toHaveText('Last backup14 days ago');
   }
 });
 
@@ -583,9 +586,8 @@ test('badge: the count of bills overdue or due within 3 days, cleared at 0', asy
   await page.getByRole('switch', { name: 'Icon badge' }).click();
   await expect(page.getByRole('switch', { name: 'Icon badge' })).toBeChecked();
   await expect.poll(() => page.evaluate(() => window.__badge.at(-1))).toBe(1);
-  await page.getByRole('link', { name: 'Insights' }).click();
-  await page.locator('#dock').getByRole('button', { name: 'Due', exact: true }).click();
-  await page.locator('section[data-page=insights] button.row', { hasText: 'Gym' }).first().click();
+  await page.getByRole('link', { name: 'Budgets' }).click();
+  await page.locator('section[data-page=budgets] button.row', { hasText: 'Gym' }).first().click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Mark as paid' }).click();
   await settle(page);
   await expect.poll(() => page.evaluate(() => window.__badge.at(-1))).toBe(0);

@@ -3,7 +3,8 @@
 // damaged-save screen, and in every open sheet. Sheets are at most 70% of the screen tall.
 // Buttons and links keep a 44×44px tap area. Reduce Motion is on, so everything is at rest.
 // FEATURES-2.md makes two figures on Home tappable: the balance (hide amounts) and Total (fix my
-// balance). They are where they are because they are the figures, so they are exempt.
+// balance). They are where they are because they are the figures, so they are exempt. So is the
+// Settings gear at the top right of Home: Max chose it over a row at the bottom (2026-12-16).
 import { test, expect } from '@playwright/test';
 import { boot, settle } from './boot.js';
 
@@ -19,7 +20,7 @@ function controls(page, scope = 'body') {
     ([sel, scope]) => {
       const out = [];
       for (const el of document.querySelector(scope).querySelectorAll(sel)) {
-        if (el.matches('.skip, button.hero-figure, .figure-btn') || el.closest('[hidden], .sheet-scrim')) continue;
+        if (el.matches('.skip, button.hero-figure, .figure-btn, #settings-btn') || el.closest('[hidden], .sheet-scrim')) continue;
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
         const r = el.getBoundingClientRect();
@@ -66,7 +67,6 @@ const PAGES = [
   ['goals', 'goals'],
   ['insights month', 'insights'],
   ['insights trends', 'insights', (p) => dockButton(p, 'Trends')],
-  ['insights due', 'insights', (p) => dockButton(p, 'Due')],
   ['insights habits', 'insights', (p) => dockButton(p, 'Habits')],
   ['settings', 'settings'],
   ['money owed', 'owed'],
@@ -94,10 +94,7 @@ const SHEETS = [
     await p.locator('.sheet').getByRole('button', { name: 'Take money out' }).click();
   }],
   ['new goal', 'goals', (p) => p.getByRole('button', { name: 'New goal' }).click()],
-  ['bill', 'insights', async (p) => {
-    await dockButton(p, 'Due');
-    await p.locator('button.row', { hasText: 'Phone plan' }).first().click();
-  }],
+  ['bill', 'budgets', (p) => p.locator('section[data-page=budgets] button.row', { hasText: 'Phone plan' }).first().click()],
   ['new bill', 'budgets', (p) => p.getByRole('button', { name: 'New bill' }).click()],
   ['limit', 'budgets', (p) => p.locator('button.bar-row', { hasText: 'Food' }).click()],
   ['fix my balance', 'home', (p) => p.getByRole('button', { name: /^Total .*Fix my balance$/ }).click()],

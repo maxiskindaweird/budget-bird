@@ -121,7 +121,7 @@ test('with a sheet open, iOS finds a strip the colour of the darkened page, not 
     const edge = await topEdge(p);
     expect(edge, theme).toMatchObject({ ghosts: [], box: 'sheet-edge', qualifies: true });
     // On screen, the strip and the darkened header just under it are the same colour (the grain aside).
-    const shot = await p.screenshot({ clip: { x: 250, y: 2, width: 120, height: 30 } }); // right of the title
+    const shot = await p.screenshot({ clip: { x: 200, y: 2, width: 120, height: 30 } }); // between the title and the gear
     const px = await p.evaluate(async (b64) => {
       const img = new Image();
       img.src = `data:image/png;base64,${b64}`;

@@ -55,10 +55,10 @@ export async function openSpend(page) {
 /** A quick spend's chip in the open sheet. */
 export const presetChip = (page, name) => page.locator('dialog[open]').getByRole('button', { name: new RegExp(`^Log ${name}`) });
 
-/** Settings opens from the row at the bottom of Home. */
+/** Settings opens from the gear at the top right of Home (Max, 2026-12-16). */
 export async function openSettings(page) {
   await page.getByRole('link', { name: 'Home' }).click();
-  await page.locator('section[data-page=home]').getByRole('button', { name: 'Settings' }).click();
+  await page.locator('#settings-btn').click();
   await page.locator('#page-title', { hasText: 'Settings' }).waitFor();
 }
 export const doneSettings = (page) => page.locator('#dock').getByRole('button', { name: 'Done', exact: true }).click();
