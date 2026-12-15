@@ -1,0 +1,2804 @@
+/* Budget Bird: layout, type and components. Colours come only from the roles in tokens.css.
+   Type: exactly five sizes (the --fs-* tokens); a test fails on any other font-size.
+   Spacing: 4, 8, 12, 16, 20 and 32px only; a test checks every margin, padding and gap. */
+
+@font-face {
+  font-family: 'Newsreader';
+  src: url('../fonts/Newsreader-latin-opsz-wght.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('../fonts/Geist-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../fonts/GeistMono-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* The type scale. hero: the Available-to-spend figure only. title: header, section and
+     sheet titles. body: rows, buttons, chips, inputs (16px, so Safari never zooms a field).
+     label: labels above figures, captions, the segmented control. tab: tab bar labels. */
+  --fs-hero: 52px;
+  --lh-hero: 52px;
+  --fs-title: 20px;
+  --lh-title: 26px;
+  --fs-body: 16px;
+  --lh-body: 22px;
+  --fs-label: 13px;
+  --lh-label: 18px;
+  --fs-tab: 11px;
+  --lh-tab: 13px;
+
+  --gutter: 20px;
+  /* Side padding never goes under a notch in landscape. */
+  --pad-l: max(var(--gutter), env(safe-area-inset-left, 0px));
+  --pad-r: max(var(--gutter), env(safe-area-inset-right, 0px));
+  --header-h: 44px;
+  --tabbar-h: 54px;
+  --row-h: 44px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Corners, one rule: cards 16, controls 12, sheets 22, small marks 6, capsules fully round. */
+  --r-card: 16px;
+  --r-control: 12px;
+  --r-sheet: 22px;
+  --r-mark: 6px;
+  --r-pill: 999px;
+  /* The laptop column: close to a phone's width, so a row's name and figure stay near each other. */
+  --col: 600px;
+  --pen: 1.5px;
+  --press: color-mix(in srgb, var(--text) 7%, transparent);
+  --scrim: color-mix(in srgb, var(--text) 34%, transparent);
+  --grabber: var(--ink);
+}
+:root[data-theme='apple-dark'],
+:root[data-theme='harbour-night'] {
+  --scrim: color-mix(in srgb, var(--page) 74%, transparent);
+  --press: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+html.sheet-open {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--stack-h, 0px));
+}
+/* Paper grain: one static tile, tinted with ink, at 4% over the page, header and tab bar
+   (sheets and toasts sit above it). It never takes a tap. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: 0.04;
+  -webkit-mask: url('../textures/grain.webp') 0 0 / 144px 144px repeat;
+  mask: url('../textures/grain.webp') 0 0 / 144px 144px repeat;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-size: var(--fs-title);
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+button,
+input,
+/* Placeholders in the dim text colour, which passes contrast in every theme. */
+::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 50;
+  padding: 8px 12px;
+  background: var(--text);
+  color: var(--page);
+  border-radius: var(--r-control);
+}
+.skip:focus {
+  top: calc(var(--safe-top) + 8px);
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Numbers ---------- */
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.in {
+  color: var(--money-in);
+}
+.out {
+  color: var(--money-out);
+}
+.dim {
+  color: var(--text-dim);
+}
+.strong {
+  font-weight: 600;
+}
+.reserved {
+  color: var(--reserved);
+}
+
+/* ---------- Header and tabs ---------- */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--page);
+  padding-top: var(--safe-top);
+  border-bottom: var(--pen) solid transparent;
+}
+/* The line under the header fades in once the page scrolls (opacity only). */
+.app-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--pen));
+  height: var(--pen);
+  background: var(--line);
+  opacity: 0;
+  transition: opacity var(--t-quiet) var(--ease-out);
+  pointer-events: none;
+}
+.app-header.scrolled::after {
+  opacity: 1;
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--header-h);
+  padding: 0 var(--pad-r) 0 var(--pad-l);
+}
+.logo {
+  flex: none;
+  width: auto;
+  height: 28px;
+}
+.page-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  background: var(--page);
+  border-top: var(--pen) solid var(--ink);
+  padding-bottom: var(--safe-bottom);
+}
+.tab {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: var(--tabbar-h);
+  min-width: 44px;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: var(--fs-tab);
+  line-height: var(--lh-tab);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.tab[aria-current] {
+  color: var(--text);
+}
+.tab:active {
+  background: var(--press);
+}
+
+/* ---------- Pages ---------- */
+
+main {
+  outline: none;
+  position: relative;
+  overflow-x: clip;
+}
+.page {
+  padding: 8px var(--pad-r) 32px var(--pad-l);
+}
+.page.leaving {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.section {
+  margin-top: 32px;
+}
+.section-title {
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 400;
+  padding-bottom: 12px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.section-head .text-btn {
+  margin-right: -12px;
+}
+
+/* ---------- Rows: one line, name left, figure right ---------- */
+
+.rows {
+  border-top: var(--pen) solid var(--ink);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--row-h);
+  padding: 8px 0;
+  border-bottom: var(--pen) solid var(--line);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.row-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row > .icon {
+  margin-right: -4px;
+}
+.row-figure {
+  flex: none;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+button.row,
+a.row {
+  width: 100%;
+  margin: 0;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+}
+button.row:active,
+a.row:active {
+  background: var(--press);
+}
+.row.bar-row {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding: 12px 0;
+}
+.row.bar-row .bar {
+  flex-basis: 100%;
+}
+.day-head {
+  padding: 20px 0 8px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--text-dim);
+  border-bottom: var(--pen) solid var(--ink);
+}
+.day-head:first-child {
+  padding-top: 8px;
+}
+
+/* ---------- Bars: an ink-outlined capsule; the fill slides in from the left ---------- */
+
+.bar {
+  --fill: var(--bar-fill);
+  position: relative;
+  display: block;
+  height: 12px;
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--bar-track);
+  overflow: hidden;
+}
+.bar.over,
+.bar.out-bar {
+  --fill: var(--money-out);
+}
+.bar.goal {
+  --fill: var(--goal-fill);
+}
+.bar.in-bar {
+  --fill: var(--money-in);
+}
+.bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: var(--fill);
+  transform: translateX(-100%);
+}
+
+/* ---------- Cards (only around blocks with a control) ---------- */
+
+.card {
+  background: var(--card);
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-card);
+  padding: 16px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-control);
+  border: var(--pen) solid transparent;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform var(--t-press) var(--ease-out);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn.primary {
+  background: var(--action);
+  color: var(--action-ink);
+  border-color: var(--action-line);
+}
+.btn.secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--ink);
+}
+.btn.wide {
+  width: 100%;
+}
+.btn.strong {
+  font-weight: 600;
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  margin: 0 -12px;
+  border: 0;
+  border-radius: var(--r-control);
+  gap: 4px;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.text-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.text-btn:active {
+  background: var(--press);
+}
+.text-btn.dim {
+  color: var(--text-dim);
+}
+.text-btn.center {
+  justify-self: center;
+}
+.show-all {
+  margin-top: 0;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+}
+.icon-btn:active {
+  background: var(--press);
+}
+
+/* Chips: presets, categories and filters. 36px to the eye, 44px to the thumb. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: transform var(--t-press) var(--ease-out);
+}
+/* A quick spend's plus: a tap adds it now. Tucked 4px closer to its name. */
+.chip-plus {
+  width: 16px;
+  height: 16px;
+  margin: 0 -4px 0 -4px;
+  color: var(--text-dim);
+}
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: -5.5px -1.5px;
+}
+.chip:active {
+  transform: scale(0.97);
+}
+.chips.scroller {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 4px 16px;
+  scroll-padding: 0 16px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.chips.scroller::-webkit-scrollbar {
+  display: none;
+}
+.chips.scroller .chip {
+  flex: none;
+  scroll-snap-align: start;
+}
+/* The row fades out over its last 16px instead of cutting a chip off at the edge. */
+.chips.fade-end {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+.over-word {
+  font-weight: 600;
+  margin-right: 8px;
+}
+.chip .num {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+.chip[aria-pressed='true'],
+.chip:has(input:checked) {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--page);
+}
+.chip[aria-pressed='true'] .num,
+.chip:has(input:checked) .num {
+  color: inherit;
+}
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Segmented control: 36px pills inside a 4px rim, each with a 44px tap area. */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--card);
+}
+.segmented button {
+  position: relative;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+}
+.segmented button::after {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--page);
+}
+
+/* ---------- Home ---------- */
+
+.hero {
+  padding-top: 12px;
+}
+.hero-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+/* While amounts are hidden: an eye with a line through it, beside the label. */
+.hidden-mark {
+  width: 16px;
+  height: 16px;
+}
+.hero-figure {
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-hero);
+  line-height: var(--lh-hero);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+/* The figure is scaled down from the left when it can't fit the column (home.js fitHero). */
+.hero-value {
+  display: inline-block;
+  transform-origin: left center;
+}
+.hero {
+  overflow-x: clip;
+}
+/* Two small figures side by side under the balance. */
+.figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.figure-label {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.figure-value {
+  margin-top: 4px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+/* Two buttons side by side: on Home they sit in the dock (Income, then Spend on the right);
+   quick spends are chips in the Spend sheet. */
+.dock .quick-actions {
+  margin-top: 0;
+}
+.quick-actions {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ---------- Toasts and the banner ---------- */
+
+.toasts {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--stack-h, 0px) + 12px);
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 420px);
+  min-height: 52px;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--r-card);
+  background: var(--text);
+  color: var(--page);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  pointer-events: auto;
+}
+.toast p {
+  flex: 1;
+  padding: 8px 0;
+}
+.toast button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--page);
+  font-weight: 600;
+}
+.toast button:active {
+  background: color-mix(in srgb, var(--page) 14%, transparent);
+}
+/* The dock stack sits just above the tab bar: the Home Screen banner, then the dock that holds
+   a page's controls (Insights' view switch, Activity's Filter, the damaged-save choices). */
+.dock-stack {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+  z-index: 20;
+}
+.dock:empty,
+#banner-slot:empty {
+  display: none;
+}
+.dock {
+  padding: 8px var(--pad-r) 8px var(--pad-l);
+  background: var(--page);
+  border-top: var(--pen) solid var(--line);
+}
+.dock .segmented {
+  width: 100%;
+}
+.dock-card {
+  padding: 12px 16px;
+}
+html[data-route='damaged'] .dock-stack {
+  bottom: var(--safe-bottom);
+}
+html[data-route='damaged'] body {
+  padding-bottom: calc(var(--safe-bottom) + var(--stack-h, 0px));
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 var(--pad-r) 8px var(--pad-l);
+  padding: 4px 4px 4px 16px;
+  font-size: var(--fs-body);
+}
+.banner p {
+  flex: 1;
+  padding: 8px 0;
+}
+
+/* ---------- Sheets ---------- */
+
+.sheet-host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: hidden;
+}
+.sheet-host::backdrop {
+  background: transparent;
+}
+/* Sliding away: already closed, so it is drawn on the page (under the toasts) and every tap
+   goes to the page behind. */
+.sheet-host.closing {
+  display: block;
+  z-index: 28;
+  pointer-events: none;
+}
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+}
+.sheet {
+  --kb: 0px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--kb);
+  margin: 0 auto;
+  max-width: 560px;
+  max-height: min(70%, calc(100% - var(--safe-top) - 24px - var(--kb)));
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  border: var(--pen) solid var(--ink);
+  border-bottom: 0;
+  will-change: transform;
+}
+.sheet-grab {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 20px;
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+.grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--grabber);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 0 var(--pad-r) 8px var(--pad-l);
+  touch-action: none;
+}
+.sheet-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 400;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--pad-r) 20px var(--pad-l);
+}
+/* The sheet's buttons, always in reach: [Cancel][Save], the second one wider, or one Close. */
+/* While the bird's bubble asks, the sheet's own buttons step back: one pair to answer. */
+.sheet-foot.waiting {
+  opacity: 0.4;
+  transition: opacity var(--t-quiet) var(--ease-out);
+}
+.sheet-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr;
+  gap: 12px;
+  padding: 12px var(--pad-r) calc(12px + var(--safe-bottom)) var(--pad-l);
+  border-top: var(--pen) solid var(--line);
+}
+.sheet-foot.single {
+  grid-template-columns: 1fr;
+}
+.sheet-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+.sheet-actions.two {
+  grid-template-columns: 1fr 1fr;
+}
+.sheet-actions.flush-top {
+  margin-top: 0;
+}
+.sheet-links {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 12px;
+}
+.sheet-links:empty {
+  display: none;
+}
+.sheet-text {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  padding: 4px 0 0;
+}
+
+/* Form rows: label and value on one ruled line */
+.fields {
+  border-top: var(--pen) solid var(--ink);
+}
+.fields.flush {
+  border-top: 0;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-h);
+  border-bottom: var(--pen) solid var(--line);
+}
+.field:focus-within {
+  border-bottom-color: var(--text);
+}
+.field > label,
+.field > .field-label {
+  flex: none;
+  width: 92px;
+  color: var(--text-dim);
+  font-size: var(--fs-body);
+}
+.field input,
+.field select,
+.field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-body);
+  outline: none;
+}
+.field textarea {
+  padding: 12px 0;
+  resize: none;
+}
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+}
+.field input.switch {
+  flex: none;
+  width: 51px;
+  min-height: 0;
+  height: 31px;
+}
+.field input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+.field input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+.field.stack {
+  display: block;
+  padding: 12px 0 16px;
+}
+.field.stack > .field-label {
+  display: block;
+  width: auto;
+  margin-bottom: 8px;
+}
+.field .text-btn {
+  margin: 0;
+}
+.field > label.wide {
+  width: auto;
+  flex: 1;
+}
+.field > .field-label.grow {
+  flex: 1;
+  width: auto;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The amount in a sheet: Newsreader at title size, with the currency symbol in front. */
+.amount-field {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 8px 0 12px;
+  border-bottom: var(--pen) solid var(--ink);
+}
+.amount-field:focus-within {
+  border-bottom-color: var(--text);
+}
+.amount-field .currency {
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  color: var(--text-dim);
+}
+.amount-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums;
+  outline: none;
+}
+.amount-field input::placeholder {
+  color: var(--text-dim);
+}
+.amount-label {
+  padding-top: 12px;
+  color: var(--text-dim);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-h);
+  font-size: var(--fs-body);
+  border-bottom: var(--pen) solid var(--line);
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--text);
+}
+.form-error {
+  margin-top: 12px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.form-error:empty {
+  display: none;
+}
+.form-note {
+  margin-top: 12px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+.form-note:empty {
+  display: none;
+}
+
+/* Switch (input.switch, so it outranks the plain field input rules above) */
+input.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  flex: none;
+  border-radius: var(--r-pill);
+  background: var(--bar-track);
+  border: var(--pen) solid var(--ink);
+  cursor: pointer;
+}
+/* On: the action colour fades in over the track (opacity, never a colour transition). */
+input.switch::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pen));
+  border-radius: inherit;
+  background: var(--action);
+  border: var(--pen) solid var(--action-line);
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity var(--t-thumb) var(--ease-out);
+}
+input.switch:checked::before {
+  opacity: 1;
+}
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--card);
+  border: var(--pen) solid var(--ink);
+  box-sizing: border-box;
+  transition: transform var(--t-thumb) var(--ease-out);
+}
+input.switch:checked::after {
+  transform: translateX(20px);
+  border-color: var(--action-line);
+}
+
+/* ---------- Damaged save ---------- */
+
+.damaged {
+  padding: 20px var(--gutter);
+  max-width: 560px;
+  margin: 0 auto;
+}
+.damaged p {
+  margin-top: 12px;
+  color: var(--text-dim);
+}
+.damaged .sheet-actions {
+  margin-top: 32px;
+}
+html[data-route='damaged'] .tabs {
+  display: none;
+}
+
+.noscript {
+  padding: 20px;
+}
+
+/* ---------- Activity ---------- */
+
+.filters {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0 16px;
+}
+.chips.scroller.bleed {
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 4px var(--gutter);
+  scroll-padding: 0 var(--gutter);
+}
+.nothing {
+  padding: 16px 0;
+  color: var(--text-dim);
+}
+
+/* Empty states: Max's bird (on a round wash in the Budget Bird theme). */
+.empty-bird {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 32px 0 0;
+  padding: 12px 0 4px;
+}
+.empty-bird img {
+  width: 112px;
+  height: auto;
+}
+.empty-wash {
+  display: none;
+}
+.empty-bird figcaption {
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+
+/* ---------- Page summaries: the top of every page is for reading ---------- */
+
+.summary {
+  padding-top: 12px;
+}
+.summary-label {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.summary-figure {
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.summary-rows {
+  margin-top: 12px;
+}
+.feed {
+  margin-top: 32px;
+}
+
+/* ---------- Budgets, Goals, Insights ---------- */
+
+.after-list {
+  margin-top: 20px;
+}
+.seg-wrap {
+  margin-bottom: 12px;
+}
+.rows.flush {
+  border-top: 0;
+}
+.nudge .row-name {
+  color: var(--text);
+}
+/* Earlier and later months, under the month's summary. */
+.month-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.month-nav .text-btn {
+  margin: 0 -12px;
+}
+.flip-x .icon {
+  transform: scaleX(-1);
+}
+.notes .note {
+  display: block;
+  white-space: normal;
+}
+/* Short notes never end on a lone word. */
+.notes .note,
+.sheet-text,
+.field-note,
+.form-note,
+.form-error,
+.bubble-text {
+  text-wrap: pretty;
+}
+.icon.small {
+  width: 20px;
+  height: 20px;
+  vertical-align: -4px;
+}
+.done {
+  color: var(--text);
+}
+.mono {
+  font-family: var(--mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Income and spending pairs */
+.pairs {
+  border-top: var(--pen) solid var(--ink);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: var(--pen) solid var(--line);
+}
+.pair-label {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+}
+.pair-sub {
+  display: block;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.pair-bars {
+  display: grid;
+  gap: 4px;
+}
+.pair-line {
+  display: grid;
+  grid-template-columns: 1fr 86px;
+  align-items: center;
+  gap: 8px;
+}
+.pair-line .mono {
+  text-align: right;
+}
+.pair-bars .bar {
+  height: 10px;
+}
+
+/* Column chart */
+.colchart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 150px auto;
+  column-gap: 8px;
+  row-gap: 8px;
+  margin: 16px 0 12px;
+}
+/* The scale labels sit centred on the top and bottom lines of the plot. */
+.colchart-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--text-dim);
+  margin: calc(var(--lh-label) / -2) 0;
+}
+.colchart-plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  border-top: var(--pen) dashed var(--line);
+  border-bottom: var(--pen) solid var(--ink);
+}
+.col {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+}
+.col-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 0;
+  border-radius: var(--r-pill) var(--r-pill) 0 0;
+  background: var(--bar-fill);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+}
+.colchart-x {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--text-dim);
+}
+
+/* ---------- Settings ---------- */
+
+.settings-card {
+  padding: 0 8px 0 16px;
+}
+.settings-card .field:last-child,
+.settings-card .field:has(+ .form-error:empty) {
+  border-bottom: 0;
+}
+.settings-card .form-error {
+  margin: 0 0 12px;
+}
+.settings-card .field select {
+  text-align: right;
+  text-align-last: right;
+  padding-right: 8px;
+  color: var(--text);
+}
+/* A select whose chosen option is too long for the row: the native select, invisible, covers
+   the row's right side, and a short label shows instead (Settings → Currency). */
+.select-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.field .select-wrap select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.select-value {
+  min-width: 0;
+  padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.settings-card .field > label,
+.settings-card .field > .field-label {
+  color: var(--text);
+  font-size: var(--fs-body);
+}
+.settings-card .switch {
+  margin-right: 8px;
+}
+.spacer {
+  flex: 1;
+}
+.page[data-page='settings'] > section:first-child {
+  margin-top: 8px;
+}
+.page[data-page='settings'] .theme-tiles {
+  margin-top: 8px;
+}
+.settings-links {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.theme-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.theme-tile {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+}
+.tile-preview {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  padding: 12px 8px;
+  border-radius: var(--r-card);
+  background: var(--page);
+  color: var(--text);
+  border: var(--pen) solid var(--ink);
+  overflow: hidden;
+}
+.theme-tile[aria-pressed='true'] .tile-preview {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.theme-tile:active .tile-preview {
+  transform: scale(0.97);
+}
+.tile-figure {
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  text-align: left;
+}
+.tile-bar {
+  position: relative;
+  height: 10px;
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--bar-track);
+  overflow: hidden;
+}
+.tile-bar-fill {
+  position: absolute;
+  inset: 0 40% 0 0;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: var(--bar-fill);
+}
+.tile-action {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 18px;
+  border-radius: var(--r-mark);
+  background: var(--action);
+  border: var(--pen) solid var(--action-line);
+}
+
+/* ---------- The bird in flight (flight.js) ----------
+   A manual popover, so it flies over an open sheet. 56px, moved only by transform and
+   opacity, and never in the way of a tap. */
+.flight-bird {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 50;
+  will-change: transform, opacity;
+}
+.flight-bird[hidden] {
+  display: none;
+}
+.flight-bird svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flight-bird svg,
+.flight-bird .bird-sit {
+  transition: opacity var(--t-icon) var(--ease-out);
+}
+/* Sitting to ask: the logo's pose (it holds its own coin) takes over from the flying drawing. */
+.flight-bird .bird-sit {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+}
+.flight-bird[data-pose='sit'] svg {
+  opacity: 0;
+}
+.flight-bird[data-pose='sit'] .bird-sit {
+  opacity: 1;
+}
+
+/* ---------- Watercolour: the Budget Bird theme only ----------
+   Washes appear in three places: inside bar fills, behind the empty-state bird and as the
+   selected tab's marker. The dark themes keep only the ink lines. Text on a wash is --text. */
+
+/* Bar fills: an even watercolour tint. The texture tiles along the bar at its own shape
+   (never stretched sideways) and only ever darkens the fill, like a second glaze. */
+[data-theme='budget-bird'] .bar-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fill);
+  mix-blend-mode: multiply;
+  opacity: 0.6;
+  -webkit-mask: url('../textures/tint.webp') 0 50% / auto 100% repeat-x;
+  mask: url('../textures/tint.webp') 0 50% / auto 100% repeat-x;
+}
+[data-theme='budget-bird'] .empty-wash {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(50% - 88px);
+  width: 176px;
+  height: 156px;
+  background: var(--wash-blue);
+  -webkit-mask: url('../textures/blot-round-1.webp') center / 100% 100% no-repeat;
+  mask: url('../textures/blot-round-1.webp') center / 100% 100% no-repeat;
+}
+[data-theme='budget-bird'] .tab[aria-current]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  left: calc(50% - 27px);
+  width: 54px;
+  height: 34px;
+  background: var(--wash-gold);
+  -webkit-mask: url('../textures/blot-small.webp') center / 100% 100% no-repeat;
+  mask: url('../textures/blot-small.webp') center / 100% 100% no-repeat;
+}
+
+/* ---------- Laptop: the tab bar stays at the bottom, content is a centred column ---------- */
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: 32px;
+  }
+  .header-inner {
+    max-width: var(--col);
+    margin: 0 auto;
+  }
+  .tabs {
+    left: 50%;
+    right: auto;
+    width: var(--col);
+    transform: translateX(-50%);
+  }
+  main {
+    max-width: var(--col);
+    margin: 0 auto;
+  }
+  .dock-stack {
+    left: 50%;
+    right: auto;
+    width: var(--col);
+    transform: translateX(-50%);
+  }
+  .page {
+    padding: 8px var(--gutter) 32px;
+  }
+  .sheet {
+    bottom: calc(var(--kb) + 32px);
+    border-radius: var(--r-sheet);
+    border-bottom: var(--pen) solid var(--ink);
+    /* The same 70% cap as on a phone, with room above and below it. */
+    max-height: min(70%, calc(100% - 64px - var(--kb)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .chip:active {
+    transform: none;
+  }
+  input.switch::after {
+    transition: none;
+  }
+  input.switch::before {
+    transition: opacity var(--t-quiet) ease-out;
+  }
+  /* The check appears without drawing. */
+  .ink-check path {
+    transition: none !important;
+  }
+}
+
+/* Theme switch: a cross-fade of the whole screen. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--t-theme);
+}
+
+/* ---------- Quick spends ---------- */
+
+/* The chips row at the top of the Spend sheet. */
+.preset-slot:not(:empty) {
+  margin-bottom: 12px;
+}
+/* Settings' Quick spends row: the count, then the chevron. */
+.row-end {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* The Quick spends sheet: a row to edit, then up and down. */
+.preset-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  column-gap: 4px;
+  border-bottom: var(--pen) solid var(--line);
+}
+.preset-row > .row {
+  border-bottom: 0;
+}
+.preset-row > .icon-btn:disabled {
+  opacity: 0.3;
+}
+.icon.up {
+  transform: rotate(-90deg);
+}
+.icon.down {
+  transform: rotate(90deg);
+}
+
+/* ---------- The bird checks before you overspend ----------
+   A transparent modal over the sheet (it blocks the taps behind it), holding one speech
+   bubble beside the sitting bird: ink outline, card background, a tail pointing at the bird. */
+
+dialog.bird-check {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+dialog.bird-check::backdrop {
+  background: transparent;
+}
+.bubble {
+  position: absolute;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--card);
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-card);
+  transform-origin: 100% 100%;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  bottom: 24px;
+  width: 14px;
+  height: 14px;
+  background: var(--card);
+  border-top: var(--pen) solid var(--ink);
+  border-right: var(--pen) solid var(--ink);
+  transform: rotate(45deg);
+}
+.bubble-text {
+  margin: 0;
+  font-weight: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+}
+.bubble-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+/* ---------- Micro-interactions (MOTION-PASS.md) ---------- */
+
+/* A count's last digit, which settles 2px into place when the count lands. */
+.pop-digit {
+  display: inline-block;
+}
+/* Text swaps on buttons: the old and new labels share one cell while they cross. */
+.swap {
+  display: inline-grid;
+}
+.swap > span {
+  grid-area: 1 / 1;
+}
+/* The amount's clear button, and the digits that fade out under it. */
+.amount-field input::placeholder {
+  transition: opacity var(--t-quiet) var(--ease-out);
+}
+.amount-field input.dissolving::placeholder {
+  opacity: 0;
+  transition: none;
+}
+.amount-field {
+  position: relative;
+}
+.amount-clear {
+  align-self: center;
+  color: var(--text-dim);
+}
+.amount-clear[hidden] {
+  display: none;
+}
+.dissolve {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The category menu: a button like a field's value, and a list that grows out of it. */
+.menu-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: left;
+}
+.menu-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-chevron {
+  transform: rotate(90deg);
+  color: var(--text-dim);
+}
+.menu-layer.closing {
+  pointer-events: none;
+}
+.menu-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.menu {
+  position: absolute;
+  padding: 4px 0;
+  background: var(--card);
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-card);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: left;
+}
+.menu-item:active,
+.menu-item:focus-visible {
+  background: var(--press);
+}
+.menu-item.divide {
+  border-bottom: var(--pen) solid var(--line);
+}
+/* An ink check that draws itself: in a success toast, and in a ticked box. */
+.ink-check {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ink-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.toast.drawn .ink-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--t-check) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast .ink-check path {
+    stroke-dashoffset: 0;
+  }
+}
+.toast-check {
+  flex: none;
+}
+
+/* Icon swaps: the faces share one cell while they cross-fade. */
+.icon-swap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.icon-swap > .swap-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+.field > .icon-swap {
+  margin-right: 4px;
+}
+/* The Filter button's count, where its icon was. */
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  color: var(--page);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* The chosen theme tile's check, in its own colours. */
+.tile-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* Category checkboxes in the Filter sheet: the box is drawn in ink, its check draws itself. */
+.check-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.check-group > legend {
+  padding: 12px 0 4px;
+}
+.check-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+}
+.check-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+}
+.check-row input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.check-box {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-mark);
+}
+.check-box .ink-check {
+  width: 18px;
+  height: 18px;
+}
+.check-row input:checked + .check-box .ink-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--t-box-check) var(--ease-out);
+}
+.check-row input:focus-visible + .check-box {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Swipe left on an Activity row: Delete waits behind it. */
+.swipe {
+  position: relative;
+  overflow: hidden;
+}
+.swipe > .row {
+  position: relative;
+  background: var(--page);
+  touch-action: pan-y;
+}
+.swipe-action {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0;
+}
+
+/* ---------- FEATURES-2 ---------- */
+
+/* Home's balance and Total are buttons (hide amounts; fix my balance): they look like figures. */
+button.hero-figure,
+.figure-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+button.hero-figure {
+  margin-top: 4px;
+  min-height: 44px;
+  font-family: var(--serif);
+  font-size: var(--fs-hero);
+  line-height: var(--lh-hero);
+  letter-spacing: -0.01em;
+}
+button.hero-figure.out {
+  color: var(--money-out);
+}
+.figure-btn {
+  min-height: 44px;
+  margin: -12px 0;
+  border-radius: var(--r-control);
+}
+button.hero-figure:active,
+.figure-btn:active {
+  background: var(--press);
+}
+/* Total opens Fix my balance: a dim chevron after the figure says it opens something. */
+.figure-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--text-dim);
+}
+
+/* The This month meter: head (name, % used), a bar, then when it resets and what's left a day. */
+.meter {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-top: var(--pen) solid var(--ink);
+  border-bottom: var(--pen) solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+.summary .meter {
+  margin-top: 12px;
+}
+button.meter:active {
+  background: var(--press);
+}
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.meter-name {
+  font-weight: 500;
+}
+.meter-used {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.meter-used.out {
+  color: var(--money-out);
+}
+.meter-foot {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Activity's dock: Search beside Filter. */
+.search-dock {
+  display: flex;
+  gap: 8px;
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  padding-left: 12px;
+  border: var(--pen) solid var(--ink);
+  border-radius: var(--r-control);
+  background: var(--card);
+}
+.search-field:focus-within {
+  border-color: var(--text);
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-body);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+.search-input::placeholder {
+  color: var(--text-dim);
+}
+.search-input.dissolving::placeholder {
+  color: transparent;
+}
+.search-field {
+  position: relative;
+}
+.search-clear {
+  width: 40px;
+}
+.filter-btn {
+  flex: none;
+}
+
+/* Two buttons side by side above the tab bar (Money owed: I owe someone, Done). */
+.dock-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0;
+}
+
+/* Split in the Spend sheet. */
+.split-panel {
+  padding-bottom: 4px;
+}
+.split-panel[hidden] {
+  display: none;
+}
+.split-panel .seg-wrap {
+  padding-top: 12px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.stepper-value {
+  min-width: 80px;
+  text-align: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.field[hidden] {
+  display: none;
+}
+.split-panel .field > .field-label {
+  flex: 1;
+  width: auto;
+}
+.field-note {
+  padding: 8px 0 12px;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--text-dim);
+  border-bottom: var(--pen) solid var(--line);
+}
+.settings-card > .field-note:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* Settings → Categories: drag a grip to reorder. */
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  border-bottom: var(--pen) solid var(--line);
+  transition: transform var(--t-swap) var(--ease-out);
+}
+.cat-row > .row {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.cat-row.dragging {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  border-top: var(--pen) solid var(--ink);
+  border-bottom-color: var(--ink);
+}
+.grip {
+  margin-left: -12px;
+  touch-action: none;
+  cursor: grab;
+  color: var(--text-dim);
+}
+.cat-list.sorting {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cat-archived .text-btn {
+  margin: 0 -12px 0 0;
+}
+
+/* Settings: Back up now with the last backup at the top; links and Done at the end. */
+.backup-top .summary {
+  padding-bottom: 0;
+}
+.backup-actions {
+  margin-top: 32px;
+}
+.settings-end .settings-links {
+  justify-content: space-between;
+  margin: 0;
+}
+/* Reset all data on its own line, below the everyday links. */
+.settings-end .reset-line {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+/* A row that picks from a list (Month starts on, Currency): the native select, invisible,
+   covers the whole row; the row shows the choice and a down chevron. */
+.select-row {
+  position: relative;
+}
+.select-row .select-wrap {
+  position: static;
+  min-height: 0;
+  justify-content: flex-end;
+}
+.select-row select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.select-row .select-value {
+  padding-right: 0;
+  color: var(--text-dim);
+}
+.select-row:active {
+  background: var(--press);
+}
+.select-row:has(select:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.select-chevron {
+  transform: rotate(90deg);
+}
+.text-btn.strong {
+  font-weight: 600;
+}
+
+/* The lock screen and Get started cover everything (but the paper grain stays on top). */
+.lock-screen,
+.setup {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  display: grid;
+  background: var(--page);
+  padding: calc(var(--safe-top) + 20px) var(--pad-r) calc(var(--safe-bottom) + 16px) var(--pad-l);
+}
+.lock-screen {
+  grid-template-rows: 1fr 1fr;
+}
+.lock-top {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+.lock-bird {
+  width: 96px;
+  height: auto;
+}
+.lock-title {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 500;
+}
+.lock-actions {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 12px;
+}
+.lock-note:empty {
+  display: none;
+}
+.lock-note {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.setup {
+  grid-template-rows: minmax(25vh, auto) minmax(0, 1fr) auto;
+  gap: 16px;
+}
+.setup-top {
+  display: flex;
+  align-items: flex-end;
+}
+/* Welcome and the tour are only the bird talking: it sits in the middle of the screen. */
+.setup[data-step='welcome'],
+.setup[data-step='tour'] {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.setup[data-step='welcome'] .setup-top,
+.setup[data-step='tour'] .setup-top {
+  align-items: center;
+}
+.setup[data-step='welcome'] .setup-bird {
+  width: 112px;
+}
+.setup-talk {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: 100%;
+}
+.setup-bird {
+  flex: none;
+  width: 80px;
+  height: auto;
+  transform-origin: 0 0;
+}
+.bubble.setup-bubble {
+  position: relative;
+  flex: 1;
+  margin-bottom: 20px;
+  transform-origin: 0 0;
+}
+/* The words, for screen readers and the bubble's size; over them, the same words typing out. */
+.bubble.setup-bubble > .bubble-text,
+.bubble.setup-bubble > .bubble-type {
+  grid-area: 1 / 1;
+}
+.setup .bubble-text {
+  opacity: 0;
+}
+.bubble-type {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  color: var(--text);
+}
+.bubble.setup-bubble::after {
+  right: auto;
+  left: -8px;
+  bottom: 20px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: var(--pen) solid var(--ink);
+  border-left: var(--pen) solid var(--ink);
+}
+.setup .bubble-text {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  outline: none;
+}
+.setup-main {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Out to the screen's edges, so a page turning slides off the screen, not off a box. */
+  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  padding: 0 var(--pad-r) 0 var(--pad-l);
+}
+/* The last page, lifted out of the layout as it slides away. */
+.setup-ghost {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.setup-ghost > .setup-body {
+  position: absolute;
+}
+.setup-form .amount-field {
+  padding-top: 0;
+}
+/* Get started's currency: the chosen one at the amount's size, on the same ink line, with a
+   chevron pointing down to say it opens a list. */
+.setup-currency {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: var(--pen) solid var(--ink);
+}
+.setup-currency:focus-within {
+  border-bottom-color: var(--text);
+}
+.setup-currency select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 32px 12px 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  color: var(--text);
+  text-overflow: ellipsis;
+  outline: none;
+}
+.setup-currency .icon {
+  position: absolute;
+  right: 0;
+  top: 4px;
+  color: var(--text-dim);
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+.setup-foot {
+  display: grid;
+  gap: 16px;
+}
+.setup-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.setup-dot {
+  width: 8px;
+  height: 8px;
+  border: var(--pen) solid var(--ink);
+  border-radius: 50%;
+}
+.setup-dot.on {
+  background: var(--text);
+  border-color: var(--text);
+}
+.setup-dot.done {
+  background: var(--ink);
+}
+.setup-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.setup-buttons:has(.setup-skip) {
+  grid-template-columns: 1fr auto 1fr;
+}
+.setup-skip {
+  margin: 0;
+  padding: 0 16px;
+  justify-content: center;
+  color: var(--text-dim);
+}
+.setup-howto {
+  display: grid;
+  gap: 4px;
+  border-top: var(--pen) solid var(--ink);
+}
+.setup-howto-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-h);
+  padding: 8px 0;
+  border-bottom: var(--pen) solid var(--line);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.setup-howto-n {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: var(--pen) solid var(--ink);
+  border-radius: 50%;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 600;
+}
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.day {
+  min-height: 44px;
+  padding: 0;
+  border: var(--pen) solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.day:active {
+  background: var(--press);
+}
+.day[aria-checked='true'] {
+  background: var(--action);
+  color: var(--action-ink);
+  border-color: var(--action-line);
+  font-weight: 600;
+}
+.setup-spends {
+  border-top: var(--pen) solid var(--ink);
+}
+.setup-spend {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-h);
+  border-bottom: var(--pen) solid var(--line);
+}
+.setup-spend:focus-within {
+  border-bottom-color: var(--text);
+}
+/* The tick's tap area is 44px wide: the name starts after it. */
+.setup-spend > input[type='checkbox'] {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.setup-spend > .check-box {
+  margin-right: 8px;
+}
+.setup-spend .check-box .icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+}
+.setup-spend.on .check-box .icon {
+  opacity: 1;
+}
+.setup-spend > input[type='checkbox']:focus-visible + .check-box {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.setup-spend input[type='text'] {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-body);
+  color: var(--text-dim);
+  outline: none;
+}
+.setup-spend.on input[type='text'] {
+  color: var(--text);
+}
+.setup-spend-name {
+  flex: 1;
+}
+.setup-spend-cur {
+  color: var(--text-dim);
+}
+.setup-spend-price {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.setup-spend-amount {
+  width: 72px;
+  text-align: left;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.setup-spend-price.after .setup-spend-amount {
+  text-align: right;
+}
+.setup-limits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.setup-limit {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.setup-limit-name {
+  flex: none;
+  width: 92px;
+  color: var(--text-dim);
+}
+.setup-limit .amount-field {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0 8px;
+}
+.setup .theme-tiles {
+  margin-bottom: 16px;
+}
+.setup-tip-count {
+  text-align: center;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--text-dim);
+}
+
+/* ---------- The monthly review (MONTHLY-REVIEW.md) ---------- */
+
+/* One full screen, like Get started: the month, its total, the donut, the list that is its
+   legend, and the bird with a word. Done (or a swipe down) closes it. */
+.review {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  background: var(--page);
+  padding: calc(var(--safe-top) + 20px) var(--pad-r) calc(var(--safe-bottom) + 16px) var(--pad-l);
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.review-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.review-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 500;
+}
+.review-title:focus {
+  outline: none;
+}
+.review-range {
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.review-total {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-hero);
+  line-height: var(--lh-hero);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+/* The donut: flat slices with a page-coloured gap between them, the ring's edges in ink. */
+.review-chart {
+  position: relative;
+  align-self: center;
+  width: 200px;
+  height: 200px;
+  margin-top: 16px;
+}
+.review-donut {
+  display: block;
+}
+.review-slice {
+  fill: none;
+}
+.review-edge {
+  fill: none;
+  stroke: var(--ink);
+}
+.review-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 0 32px;
+  text-align: center;
+}
+.review-centre-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.review-centre-share {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* The list, in donut order: a dot of the slice's colour, the name, the amount. */
+.review-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.review-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.review-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+  border: var(--pen) solid var(--ink);
+}
+.review-row > .row-name {
+  flex: 1;
+}
+.review-fig {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+/* An amount that went over its limit: the money-out copy fades in over it, then the overage. */
+.review-amount.overspent {
+  display: inline-grid;
+}
+.review-amount.overspent > * {
+  grid-area: 1 / 1;
+  text-align: right;
+}
+.review-out,
+.review-plus {
+  color: var(--money-out);
+}
+/* The bird lands on the right, just above the buttons; its words are in the bubble beside it. */
+.review-talk {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.bubble.review-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.review-perch {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.review-foot {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr;
+  gap: 12px;
+}
+.review-foot > :only-child {
+  grid-column: 1 / -1;
+}
+/* On a laptop, the same column as the pages. */
+@media (min-width: 900px) {
+  .review > * {
+    justify-self: center;
+    width: 100%;
+    max-width: calc(var(--col) - 2 * var(--gutter));
+  }
+}

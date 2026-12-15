@@ -1,0 +1,15 @@
+{
+  "name": "budget-bird",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node tests/serve.mjs",
+    "test": "PLAYWRIGHT_HTML_OPEN=never playwright test",
+    "screens": "SCREENS=1 PLAYWRIGHT_HTML_OPEN=never playwright test --project=screens",
+    "stamp": "node scripts/stamp-sw.mjs",
+    "textures": "node scripts/textures.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

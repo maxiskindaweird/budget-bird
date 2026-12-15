@@ -1,0 +1,22 @@
+.claude/
+.impeccable/
+.DS_Store
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+.playwright-cli/
+.playwright/
+.taste-skill/
+
+# Kept private on this Mac (Max, 2026-12-15): the build specs, PRODUCT.md and the master drawings.
+BUILD-PROMPT.md
+UPDATE-BUDGET-BIRD.md
+CHECKPOINT-B-FIXES.md
+QUICK-SPEND-AND-BIRD-CHECK.md
+MOTION-PASS.md
+FEATURES-2.md
+MONTHLY-REVIEW.md
+PRODUCT.md
+/brand/
+PRE-DEPLOY.md

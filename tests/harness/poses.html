@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bird flight poses</title>
+<style>
+  @font-face { font-family: Geist; src: url('/budget-bird/fonts/Geist-wght.woff2') format('woff2'); font-weight: 100 900; }
+  body { margin: 0; padding: 32px; font: 500 13px/18px Geist, system-ui, sans-serif; color: #243241; background: #DFEBF3; }
+  body.dark { background: #161617; color: #f5f5f7; }
+  .row { display: flex; align-items: flex-end; gap: 32px; margin-bottom: 32px; }
+  figure { margin: 0; text-align: center; }
+  figcaption { margin-top: 8px; }
+  .s56 svg, .s56 img { width: 56px; height: 56px; display: block; margin: 0 auto; }
+  .s200 svg, .s200 img { width: 200px; height: 200px; display: block; }
+  img { object-fit: contain; }
+</style>
+</head>
+<body>
+<div class="row s200" id="big"></div>
+<div class="row s56" id="small"></div>
+<script type="module">
+  // Shows the three wing poses beside the logo, at 200px and at 56px (the largest it flies).
+  if (location.hash === '#dark') document.body.classList.add('dark');
+  const text = (await (await fetch('/budget-bird/brand/bird-flight.svg')).text()).replaceAll('../textures/', '/budget-bird/textures/');
+  const make = (pose, i) => {
+    const t = document.createElement('template');
+    // Each copy gets its own ids, so masks and clips don't collide on one page.
+    t.innerHTML = text.replace(/\b(bb-[a-z-]+)/g, `$1-${i}`).replace(/id="(wing-far|wing-near|body|head|feet|coin)"/g, 'data-layer="$1"');
+    const svg = t.content.querySelector('svg');
+    svg.dataset.wing = pose;
+    return svg;
+  };
+  let i = 0;
+  for (const [row, src] of [['big', '/budget-bird/brand/bird-512.png'], ['small', '/budget-bird/brand/bird-160.png']]) {
+    const host = document.getElementById(row);
+    const logo = document.createElement('figure');
+    logo.innerHTML = `<img src="${src}" alt=""><figcaption>Logo</figcaption>`;
+    host.append(logo);
+    for (const pose of ['up', 'mid', 'down']) {
+      const f = document.createElement('figure');
+      f.append(make(pose, i++));
+      const c = document.createElement('figcaption');
+      c.textContent = `Wings ${pose}`;
+      f.append(c);
+      host.append(f);
+    }
+  }
+  await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

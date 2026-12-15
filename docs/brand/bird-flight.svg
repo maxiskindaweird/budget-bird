@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" class="bird-flight" data-wing="mid">
+  <!-- Budget Bird in flight: the logo's chick, side-on, carrying a coin. Drawn for the app's
+       flights (56px at most). Layers keep fixed ids so new drawings can replace them one by one:
+       wing-far, coin, feet, body, head, wing-near. Each wing holds three poses (data-pose up,
+       mid, down); the svg's data-wing picks the one shown, swapped 12 times a second.
+       Watercolour comes from the app's own texture masks (../textures/), so the flight is
+       inlined into the page rather than shown as an <img>. Faces right; flipped to fly left.
+       Every colour is measured from Max's drawing (brand/bird.png), part by part: the body's
+       washes are median colours of its lightness bands (lightest 10%, 60–90%, middle, 10–40%,
+       darkest 10%); then the outline, eyes, beak, mouth, cheeks, feet and coin. -->
+  <style>
+    .bird-flight [data-pose] { visibility: hidden; }
+    .bird-flight[data-wing='up'] [data-pose='up'],
+    .bird-flight[data-wing='mid'] [data-pose='mid'],
+    .bird-flight[data-wing='down'] [data-pose='down'] { visibility: visible; }
+  </style>
+  <defs>
+    <path id="bb-shape" d="M64 22C80 21 93 32 95 47C97 60 92 72 84 80C75 89 63 93 51 92C38 91 28 85 23 77C20 73 17 72 13 72C16 68 19 64 22 62C22 50 28 40 38 33C44 26 53 22 64 22Z"/>
+    <path id="bb-wing" d="M2 -5C-8 -11 -24 -13 -33 -8C-39 -5 -39 1 -34 3C-33 8 -27 9 -25 5C-24 10 -17 11 -15 6C-13 10 -6 10 -4 6C-1 6 3 3 2 -5Z"/>
+    <clipPath id="bb-clip"><use href="#bb-shape"/></clipPath>
+    <radialGradient id="bb-wash" cx="0.66" cy="0.26" r="0.86">
+      <stop offset="0" stop-color="#EEF2F5"/>
+      <stop offset="0.08" stop-color="#EEF2F5"/>
+      <stop offset="0.24" stop-color="#E6EEF3"/>
+      <stop offset="0.45" stop-color="#DBE6ED"/>
+      <stop offset="1" stop-color="#CDDCE3"/>
+    </radialGradient>
+    <radialGradient id="bb-gold" cx="0.38" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#FCE393"/>
+      <stop offset="0.55" stop-color="#F5D775"/>
+      <stop offset="1" stop-color="#E3BE65"/>
+    </radialGradient>
+    <radialGradient id="bb-blush">
+      <stop offset="0" stop-color="#E5CAC1" stop-opacity="1"/>
+      <stop offset="0.45" stop-color="#E6D1CA" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#E6D1CA" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="bb-grain" patternUnits="userSpaceOnUse" width="40" height="40">
+      <image href="../textures/grain.webp" width="40" height="40"/>
+    </pattern>
+    <mask id="bb-grain-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120" style="mask-type: alpha">
+      <rect width="120" height="120" fill="url(#bb-grain)"/>
+    </mask>
+    <mask id="bb-pool-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120" style="mask-type: alpha">
+      <image href="../textures/blot-round-1.webp" x="-6" y="4" width="128" height="116" preserveAspectRatio="none"/>
+    </mask>
+  </defs>
+
+  <g id="wing-far" fill="#CDDCE3" stroke="#617388" stroke-width="1.8" stroke-linejoin="round">
+    <g data-pose="up"><use href="#bb-wing" transform="translate(56 42) rotate(76) scale(0.92)"/></g>
+    <g data-pose="mid"><use href="#bb-wing" transform="translate(54 44) rotate(22) scale(0.92)"/></g>
+    <g data-pose="down"><use href="#bb-wing" transform="translate(54 48) rotate(-28) scale(0.92)"/></g>
+  </g>
+
+  <g id="coin">
+    <circle cx="58" cy="101" r="15" fill="url(#bb-gold)" stroke="#926129" stroke-width="1.9"/>
+    <circle cx="58" cy="101" r="10.6" fill="none" stroke="#AE8840" stroke-width="1.3"/>
+    <path d="M62.2 95.6C61 93.9 54.6 93.6 54.6 97.4C54.6 101.1 62 100.4 62 104.4C62 108.1 55.6 108.1 54.1 106.1M58 92.2V109.8" fill="none" stroke="#926129" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+
+  <g id="feet" fill="#D9955A" stroke="#805C2C" stroke-width="1.3" stroke-linejoin="round">
+    <path d="M49 86V91M64 87V92" fill="none" stroke-linecap="round"/>
+    <path d="M45.6 93.6C45.4 89.4 52.6 89.4 52.4 93.6C54 94.4 53.8 97 52.2 97C51.6 95.6 50.6 95.6 49.8 97.2C49 95.6 48 95.6 47.2 97C45.6 96.8 44.4 94.6 45.6 93.6Z"/>
+    <path d="M60.6 94.6C60.4 90.4 67.6 90.4 67.4 94.6C69 95.4 68.8 98 67.2 98C66.6 96.6 65.6 96.6 64.8 98.2C64 96.6 63 96.6 62.2 98C60.6 97.8 59.4 95.6 60.6 94.6Z"/>
+  </g>
+
+  <g id="body">
+    <use href="#bb-shape" fill="url(#bb-wash)"/>
+    <g clip-path="url(#bb-clip)">
+      <use href="#bb-shape" fill="none" stroke="#B7CAD8" stroke-width="10" opacity="1" mask="url(#bb-pool-mask)"/>
+      <rect width="120" height="120" fill="#B7CAD8" opacity="0.2" mask="url(#bb-grain-mask)"/>
+    </g>
+    <use href="#bb-shape" fill="none" stroke="#617388" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <g id="head">
+    <path d="M53 26C50 19 55 14 60 18C60 11 68 10 69 17C72 13 78 16 75 22" fill="#E6EEF3" stroke="#617388" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="57" cy="55.5" rx="8" ry="5.4" fill="url(#bb-blush)"/>
+    <ellipse cx="86" cy="56.5" rx="5.6" ry="4.2" fill="url(#bb-blush)"/>
+    <path d="M56.6 46.2Q61.6 39.4 66.6 46M78.2 44.6Q82 39.6 85.6 44" fill="none" stroke="#5B4923" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M86 47.6C90.6 44 97.4 45 101.4 50.2C97 52 91 52.4 86.6 51.6Z" fill="#EFC87A" stroke="#8B5B27" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M86.8 52.4C91.4 53.2 96.2 53 100 51.8C97.8 57.8 91.2 59.4 87.2 56.2Z" fill="#EFC87A" stroke="#8B5B27" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M88.6 53.4C92 54 95 53.8 97.2 53.2C95.6 56 91.6 57 89 55.4Z" fill="#BE6F5D"/>
+  </g>
+
+  <g id="wing-near" fill="#E6EEF3" stroke="#617388" stroke-width="1.8" stroke-linejoin="round">
+    <g data-pose="up"><use href="#bb-wing" transform="translate(46 54) rotate(64)"/></g>
+    <g data-pose="mid"><use href="#bb-wing" transform="translate(46 56) rotate(8)"/></g>
+    <g data-pose="down"><use href="#bb-wing" transform="translate(46 58) rotate(-46)"/></g>
+  </g>
+</svg>

@@ -1,0 +1,100 @@
+/* Colour roles for the three themes. Screens use these roles and never a raw colour.
+   Budget Bird is baby blue, taken from the bird's body, and is the default.
+   - ink: lines, borders, icons and bar outlines. line: the soft dividers between rows.
+   - wash-*: watercolour, Budget Bird only, used through the texture masks in docs/textures/.
+     Any text that sits on a wash uses --text. The dark themes have no washes.
+   - action is only ever a fill. Gold on baby blue is too faint on its own, so a gold
+     button's brown border (action-line) carries its edge, in the dock as on a card.
+   - cheek is for the bird illustration only.
+   - slice-1…6: the monthly review's donut, biggest category first; slice-6 is Other, always a
+     grey (MONTHLY-REVIEW.md §3). Budget Bird's are Max's own: only slate reaches 3:1 on the
+     page, so the ring is outlined in ink (Max, 2026-12-15). Neighbours stay apart under the
+     common colour blindnesses (tests/ui/review.spec.js). */
+
+:root,
+[data-theme='budget-bird'] {
+  color-scheme: light;
+  --page: #dfebf3;
+  --card: #f8fbfd;
+  --text: #243241;
+  --text-dim: #4f6275;
+  --ink: #5c6e80;
+  --line: #c7d8e5;
+  --money-in: #335c78;
+  --money-out: #9a4a18;
+  --action: #f2d67d;
+  --action-ink: #644d23;
+  --action-line: #644d23;
+  --reserved: #7a5815;
+  --bar-track: #c7d8e5;
+  --bar-fill: #5c7c98;
+  --goal-fill: #e9c25f;
+  --wash-blue: #b9d0e2;
+  --wash-gold: #f2d67d;
+  --cheek: #edbfb7;
+  --slice-1: #5c7c98;
+  --slice-2: #e9c25f;
+  --slice-3: #d98c4f;
+  --slice-4: #8fb3cc;
+  --slice-5: #e3a8a0;
+  --slice-6: #9aa8b5;
+}
+
+/* Dark themes: ink is their text-dim. */
+[data-theme='apple-dark'] {
+  color-scheme: dark;
+  --page: #161617;
+  --card: #1c1c1e;
+  --text: #f5f5f7;
+  --text-dim: #a1a1a6;
+  --ink: #a1a1a6;
+  --line: #38383a;
+  --money-in: #30d158;
+  --money-out: #ff6961;
+  --action: #0071e3;
+  --action-ink: #ffffff;
+  --action-line: #0071e3;
+  --reserved: #f5f5f7;
+  --bar-track: #2c2c2e;
+  --bar-fill: #409cff;
+  --goal-fill: #f5f5f7;
+  --cheek: #edbfb7;
+  /* Bar blue, goal white, the bird's beak, a pale bar blue, cheek, and text-dim for Other. No
+     money colour: a slice in money-out would read as over its limit. */
+  --slice-1: #409cff;
+  --slice-2: #f5f5f7;
+  --slice-3: #d98c4f;
+  --slice-4: #a8d1ff;
+  --slice-5: #edbfb7;
+  --slice-6: #a1a1a6;
+}
+
+/* Harbour Night's action is near-white, so spending never wears money-in's green; its bars are
+   harbour blue for the same reason (Max, 2026-12-15): a bar is spending, not money coming in. */
+[data-theme='harbour-night'] {
+  color-scheme: dark;
+  --page: #0e1b1f;
+  --card: #142529;
+  --text: #eef3f1;
+  --text-dim: #93a7a3;
+  --ink: #93a7a3;
+  --line: #24393d;
+  --money-in: #5fd3a6;
+  --money-out: #ff8a6b;
+  --action: #eef3f1;
+  --action-ink: #0e1b1f;
+  --action-line: #eef3f1;
+  --reserved: #f2b84b;
+  --bar-track: #1c3236;
+  --bar-fill: #7fb8d4;
+  --goal-fill: #f2b84b;
+  --cheek: #edbfb7;
+  /* Harbour blue, goal amber, the text's off-white, a deeper harbour blue, cheek, and a deeper
+     text-dim for Other. No money colour: a slice in money-out would read as over its limit. */
+  --slice-1: #7fb8d4;
+  --slice-2: #f2b84b;
+  --slice-3: #eef3f1;
+  --slice-4: #4e8fa8;
+  --slice-5: #edbfb7;
+  --slice-6: #7d8f8b;
+}

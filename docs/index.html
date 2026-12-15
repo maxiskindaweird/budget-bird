@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="budget-bird">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Budget Bird</title>
+  <meta name="description" content="Budget Bird: a private budget that lives on this device.">
+  <meta name="theme-color" content="#DFEBF3">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Budget Bird">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
+  <link rel="preload" href="./fonts/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/Newsreader-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Apply the saved theme before first paint. Reads only; the app validates the save later.
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('budgetbird.state.v1'));
+        var t = s && s.settings && s.settings.theme;
+        if (t === 'budget-bird' || t === 'apple-dark' || t === 'harbour-night') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      var c = { 'budget-bird': '#DFEBF3', 'apple-dark': '#161617', 'harbour-night': '#0E1B1F' }[document.documentElement.dataset.theme];
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <!-- One ink-line set: 1.75px stroke, round caps and joins, same weight at every size. -->
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 11.2 12 4.6l8.2 6.6" vector-effect="non-scaling-stroke"/><path d="M6.3 9.4V19.4h11.4V9.4" vector-effect="non-scaling-stroke"/><path d="M10.3 19.4v-4.6h3.4v4.6" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M6.4 3.6h11.2v16.8l-1.87-1.3-1.86 1.3-1.87-1.3-1.86 1.3-1.87-1.3-1.86 1.3z" vector-effect="non-scaling-stroke"/><path d="M9.3 8.2h5.4" vector-effect="non-scaling-stroke"/><path d="M9.3 11.7h5.4" vector-effect="non-scaling-stroke"/><path d="M9.3 15.2h3.2" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-budgets" viewBox="0 0 24 24"><path d="M4.3 16.6a7.7 7.7 0 0 1 15.4 0" vector-effect="non-scaling-stroke"/><path d="M12 16.6l3.4-4.6" vector-effect="non-scaling-stroke"/><path d="M4.3 16.6h15.4" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-goals" viewBox="0 0 24 24"><path d="M6.2 20.6V3.8" vector-effect="non-scaling-stroke"/><path d="M6.2 4.4h11.6l-2.6 4.1 2.6 4.1H6.2" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-insights" viewBox="0 0 24 24"><path d="M4 20h16" vector-effect="non-scaling-stroke"/><path d="M7.5 16.6v-4.2" vector-effect="non-scaling-stroke"/><path d="M12 16.6V6.8" vector-effect="non-scaling-stroke"/><path d="M16.5 16.6v-7" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11" vector-effect="non-scaling-stroke"/><path d="M17.5 6.5l-11 11" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2.8 12c2.3-3.9 5.4-5.9 9.2-5.9s6.9 2 9.2 5.9c-2.3 3.9-5.4 5.9-9.2 5.9S5.1 15.9 2.8 12z" vector-effect="non-scaling-stroke"/><path d="M14.4 12a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 0 1 4.8 0z" vector-effect="non-scaling-stroke"/><path d="M4.5 4.5l15 15" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14" vector-effect="non-scaling-stroke"/><path d="M5 12h14" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4.6 9.6h3.1l4.6-3.9v12.6l-4.6-3.9H4.6z" vector-effect="non-scaling-stroke"/><path d="M15.4 9.4a3.7 3.7 0 0 1 0 5.2" vector-effect="non-scaling-stroke"/><path d="M17.9 7a7.1 7.1 0 0 1 0 10" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4.6 9.6h3.1l4.6-3.9v12.6l-4.6-3.9H4.6z" vector-effect="non-scaling-stroke"/><path d="M15.6 9.8l4.4 4.4" vector-effect="non-scaling-stroke"/><path d="M20 9.8l-4.4 4.4" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-bird" viewBox="0 0 24 24"><path d="M2.8 9.6c3.2-1.5 6.3-.6 9.2 3.2 2.9-3.8 6-4.7 9.2-3.2" vector-effect="non-scaling-stroke"/><path d="M8.6 15.6c1.3-.6 2.5-.2 3.4.9.9-1.1 2.1-1.5 3.4-.9" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-bird-off" viewBox="0 0 24 24"><path d="M2.8 9.6c3.2-1.5 6.3-.6 9.2 3.2 2.9-3.8 6-4.7 9.2-3.2" vector-effect="non-scaling-stroke"/><path d="M4.5 4.5l15 15" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6.5h16" vector-effect="non-scaling-stroke"/><path d="M7 12h10" vector-effect="non-scaling-stroke"/><path d="M10 17.5h4" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.6 4.6a6 6 0 1 1 0 12 6 6 0 0 1 0-12z" vector-effect="non-scaling-stroke"/><path d="M15 15l4.6 4.6" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.6v11" vector-effect="non-scaling-stroke"/><path d="M8.4 7.1 12 3.6l3.6 3.5" vector-effect="non-scaling-stroke"/><path d="M8.6 10.4H6.2v9.8h11.6v-9.8h-2.4" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-add-square" viewBox="0 0 24 24"><path d="M7.4 4.4h9.2a3 3 0 0 1 3 3v9.2a3 3 0 0 1-3 3H7.4a3 3 0 0 1-3-3V7.4a3 3 0 0 1 3-3z" vector-effect="non-scaling-stroke"/><path d="M12 8.4v7.2" vector-effect="non-scaling-stroke"/><path d="M8.4 12h7.2" vector-effect="non-scaling-stroke"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5.5 8.5h13" vector-effect="non-scaling-stroke"/><path d="M5.5 12h13" vector-effect="non-scaling-stroke"/><path d="M5.5 15.5h13" vector-effect="non-scaling-stroke"/></symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <img class="logo" src="./brand/bird-160.png" alt="" width="27" height="28">
+      <h1 class="page-title" id="page-title">Budget Bird</h1>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="page" data-page="home" aria-labelledby="page-title"></section>
+    <section class="page" data-page="activity" aria-labelledby="page-title" hidden></section>
+    <section class="page" data-page="budgets" aria-labelledby="page-title" hidden></section>
+    <section class="page" data-page="goals" aria-labelledby="page-title" hidden></section>
+    <section class="page" data-page="insights" aria-labelledby="page-title" hidden></section>
+    <section class="page" data-page="settings" aria-labelledby="page-title" hidden></section>
+    <section class="page" data-page="owed" aria-labelledby="page-title" hidden></section>
+  </main>
+
+  <div class="dock-stack" id="dock-stack">
+    <div id="banner-slot"></div>
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <nav class="tabs" aria-label="Pages">
+    <a class="tab" href="#home" data-page="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+    <a class="tab" href="#activity" data-page="activity"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg><span>Activity</span></a>
+    <a class="tab" href="#budgets" data-page="budgets"><svg class="icon" aria-hidden="true"><use href="#i-budgets"/></svg><span>Budgets</span></a>
+    <a class="tab" href="#goals" data-page="goals"><svg class="icon" aria-hidden="true"><use href="#i-goals"/></svg><span>Goals</span></a>
+    <a class="tab" href="#insights" data-page="insights"><svg class="icon" aria-hidden="true"><use href="#i-insights"/></svg><span>Insights</span></a>
+  </nav>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p class="noscript">Budget Bird needs JavaScript to run.</p></noscript>
+</body>
+</html>
