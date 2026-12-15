@@ -49,10 +49,10 @@ export const MS = {
   page: 440, // the next step slides in from the side it comes from as the last one slides out
   place: 680, // the bird shrinks, flies to its new place and grows back
   reshape: 260, // the speech bubble takes the size of its new words
-  type: 45, // the bubble types its words one character at a time…
-  typeComma: 160, // …resting this long after a comma…
-  typeStop: 320, // …and this long after a full stop, ? or !
-  typeInk: 90, // each character fades in this long
+  type: 22, // the bubble types its words one character at a time… (Max, 2026-12-15: faster; was 45)
+  typeComma: 80, // …resting this long after a comma…
+  typeStop: 160, // …and this long after a full stop, ? or !
+  typeInk: 60, // each character fades in this long
   // The monthly review (review.js, MONTHLY-REVIEW.md §4): one thing at a time.
   reviewIn: 300, // the page fades in, with its title
   reviewCountAt: 300, // the total starts counting up from 0…

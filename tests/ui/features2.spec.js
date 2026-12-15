@@ -614,7 +614,7 @@ const recordAnimations = (page) =>
     };
   });
 
-test('Get started moves: the page slides, the bubble types slowly, the bird shrinks as it changes places', async ({ page }) => {
+test('Get started moves: the page slides, the bubble types, the bird shrinks as it changes places', async ({ page }) => {
   await recordAnimations(page);
   await boot(page, { data: 'none' });
   const s = setup(page);
@@ -627,7 +627,17 @@ test('Get started moves: the page slides, the bubble types slowly, the bird shri
   expect(typing.map((t) => t.c).join('')).toBe(words);
   const delays = typing.map((t) => t.delay);
   for (let i = 1; i < delays.length; i++) expect(delays[i]).toBeGreaterThan(delays[i - 1]);
-  expect(delays.at(-1) - delays[0]).toBeGreaterThan(1500);
+  // Each character follows the last by MS.type, or MS.typeComma / MS.typeStop at a pause; Max asked
+  // for it faster (2026-12-15), so this line types in under a second.
+  const MS = await page.evaluate(() => import('./js/motion.js').then((m) => ({ ...m.MS })));
+  const chars = [...words];
+  let spread = 0;
+  for (let i = 0; i < chars.length - 1; i++) {
+    const end = /\s/.test(chars[i + 1]);
+    spread += end && /[.?!]/.test(chars[i]) ? MS.typeStop : end && /[,;:]/.test(chars[i]) ? MS.typeComma : MS.type;
+  }
+  expect(delays.at(-1) - delays[0]).toBe(spread);
+  expect(spread).toBeLessThan(1000);
   // The last page slides out to the left as the new one slides in from the right.
   const list = await page.evaluate(() => window.__anims);
   expect(list.some((a) => a.cls === 'setup-body' && a.transforms[0].includes('translateX(36%)'))).toBe(true);
