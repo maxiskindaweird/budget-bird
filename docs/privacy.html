@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="budget-bird">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Budget Bird: privacy</title>
+  <meta name="description" content="Budget Bird collects no personal data. Everything stays on your device.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#DFEBF3">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="./brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
+  <script>
+    // The saved theme if it can be read, otherwise Budget Bird. Reads only.
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('budgetbird.state.v1'));
+        var t = s && s.settings && s.settings.theme;
+        if (t === 'budget-bird' || t === 'apple-dark' || t === 'harbour-night') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      var c = { 'budget-bird': '#DFEBF3', 'apple-dark': '#161617', 'harbour-night': '#0E1B1F' }[document.documentElement.dataset.theme];
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="static">
+  <main class="doc">
+    <article class="doc-text">
+      <header class="doc-head">
+        <h1 class="doc-title">Privacy</h1>
+        <p class="doc-date">Updated <time datetime="2026-12-15">15 December 2026</time></p>
+      </header>
+      <p>Budget Bird collects no personal data. There are no accounts, no analytics, no cookies and no ads.</p>
+      <p>Everything you enter stays on your device, in this browser’s storage. Nothing is sent to any server.</p>
+      <p>Backups are files you choose to save yourself, for example to Files or iCloud Drive.</p>
+      <p>The app is hosted on GitHub Pages. GitHub may log visitors’ IP addresses when it serves the page, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub’s own privacy statement</a>.</p>
+      <p>Face ID, if you switch it on, uses a passkey kept by your iPhone. The app never sees your face data.</p>
+      <p>Contact: [contact email]</p>
+    </article>
+    <div class="doc-actions">
+      <a class="btn primary" href="./" id="back">Back to Budget Bird</a>
+    </div>
+  </main>
+  <script>
+    // Opened from Settings: go back there (the app keeps its place). Opened any other way: Home.
+    (function () {
+      var app = location.href.replace(/privacy\.html.*$/, '');
+      if (document.referrer.split('#')[0] !== app) return;
+      document.getElementById('back').addEventListener('click', function (e) {
+        e.preventDefault();
+        history.back();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -2233,10 +2233,12 @@ button.meter:active {
   justify-content: space-between;
   margin: 0;
 }
-/* Reset all data on its own line, below the everyday links. */
+/* Reset all data on its own line, below the everyday links; Privacy at the other end. */
 .settings-end .reset-line {
-  justify-content: flex-start;
   margin-top: 8px;
+}
+a.text-btn {
+  text-decoration: none;
 }
 /* A row that picks from a list (Month starts on, Currency): the native select, invisible,
    covers the whole row; the row shows the choice and a down chevron. */
@@ -2841,6 +2843,50 @@ body.static {
 }
 @media (min-width: 900px) {
   .lost-actions {
+    justify-self: center;
+    width: calc(var(--col) - 2 * var(--gutter));
+  }
+}
+/* Privacy: a short page of plain paragraphs; the way back at the bottom, in reach. */
+.doc {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 32px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--safe-top) + 20px) var(--pad-r) calc(var(--safe-bottom) + 32px) var(--pad-l);
+}
+.doc-text {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.doc-title {
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 400;
+}
+.doc-head {
+  display: grid;
+  gap: 4px;
+}
+.doc-date {
+  color: var(--text-dim);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+.doc-actions {
+  display: grid;
+}
+.doc-text a {
+  color: var(--text);
+  text-decoration-thickness: var(--pen);
+  text-underline-offset: 4px;
+}
+@media (min-width: 900px) {
+  .doc-text,
+  .doc-actions {
     justify-self: center;
     width: calc(var(--col) - 2 * var(--gutter));
   }

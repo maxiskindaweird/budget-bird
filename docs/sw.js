@@ -2,7 +2,7 @@
 // Other github.io project sites share this origin, so it only ever deletes caches
 // named "budgetbird-…", and only its own old versions.
 // VERSION and FILES are written by `npm run stamp` (scripts/stamp-sw.mjs); a test checks they're current.
-const VERSION = 'budgetbird-d71fb19f51';
+const VERSION = 'budgetbird-9565cd7c71';
 const FILES = [
   './',
   './404.html',
@@ -84,6 +84,7 @@ const FILES = [
   './js/toast.js',
   './js/ui.js',
   './manifest.webmanifest',
+  './privacy.html',
   './robots.txt',
   './textures/blot-round-1.webp',
   './textures/blot-small.webp',

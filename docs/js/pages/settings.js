@@ -1,7 +1,7 @@
 // Settings: the last backup with Back up now at the top, then appearance; then switches (sounds,
 // the bird, the over-budget check, hide amounts, Face ID, the icon badge); then the money set-up
 // rows (month start, currency, quick spends, categories, money owed); then Get
-// started, CSV and, on its own line, reset. Done sits in the dock above the tabs (as on Money
+// started, CSV and, on its own line, reset and Privacy. Done sits in the dock above the tabs (as on Money
 // owed), or any tab leaves. Rows that open a list show a down chevron; rows that open a place, a
 // right one.
 import { h, append, icon } from '../dom.js';
@@ -352,8 +352,13 @@ export function render(root) {
         h('button.text-btn', { type: 'button', onclick: () => app.open.setup?.() }, 'Get started'),
         h('button.text-btn', { type: 'button', onclick: () => saveFile(`budget-bird-${todayISO()}.csv`, toCSV(app.state), 'text/csv') }, 'Export CSV'),
       ),
-      // On its own line, away from the everyday links.
-      h('div.settings-links.reset-line', h('button.text-btn.strong', { type: 'button', onclick: confirmReset }, 'Reset all data')),
+      // Reset on its own line, away from the everyday links; Privacy (a page beside the app, so
+      // a link) closes the page opposite it, which keeps Settings under 1,350px.
+      h(
+        'div.settings-links.reset-line',
+        h('button.text-btn.strong', { type: 'button', onclick: confirmReset }, 'Reset all data'),
+        h('a.text-btn', { href: './privacy.html' }, 'Privacy'),
+      ),
     ),
   );
   app.setDock(h('button.btn.primary.wide', { type: 'button', onclick: () => app.leaveSettings() }, 'Done'));
