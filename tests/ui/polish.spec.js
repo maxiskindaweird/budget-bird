@@ -150,8 +150,8 @@ test('Get started has no notes', async ({ page }) => {
     await s.getByRole('button', { name: 'Skip' }).click();
   }
   expect(Object.keys(seen)).toHaveLength(6);
-  // Look and feel keeps Face ID's warning, as Settings does; nothing else has a note.
-  for (const [say, texts] of Object.entries(seen)) expect(texts, say).toEqual(say === 'Make me yours.' ? ['Your data isn’t encrypted. It only stops others using it.'] : []);
+  // Face ID's warning comes once, as the lock goes on (Max, 2026-12-15: no small text).
+  for (const [say, texts] of Object.entries(seen)) expect(texts, say).toEqual([]);
 });
 
 test('the quick spends step speaks only when a seventh is turned on', async ({ page }) => {
@@ -173,10 +173,8 @@ test('the quick spends step speaks only when a seventh is turned on', async ({ p
 
 test('the notes left are warnings, a reason or a result', async ({ page }) => {
   await boot(page, { route: 'settings' });
-  expect(await notes(page.locator('.page')).allTextContents()).toEqual([
-    'Your data isn’t encrypted. It only stops others using it.',
-    'Bills overdue or due soon. It can be a day out of date.',
-  ]);
+  // Settings has no standing notes (Max, 2026-12-15: "remove the small text in settings").
+  expect(await notes(page.locator('.page')).allTextContents()).toEqual([]);
   await page.getByRole('button', { name: 'Edit categories' }).click();
   await expect(sheet(page)).toBeVisible();
   expect(await notes(sheet(page)).allTextContents()).toEqual([]);

@@ -179,9 +179,11 @@ test('Face ID: a valid signature unlocks and a bad one doesn’t; locks after a 
   await visibility(page);
   await boot(page, { route: 'settings' });
   const lockSwitch = page.getByRole('switch', { name: 'Lock with Face ID' });
-  await expect(page.locator('section[data-page=settings]')).toContainText('Your data isn’t encrypted. It only stops others using it.');
+  // The warning is said once, as the lock goes on, not as small text under the switch.
+  await expect(page.locator('section[data-page=settings]')).not.toContainText('encrypted');
   await lockSwitch.click();
   await expect(lockSwitch).toBeChecked();
+  await expect(page.locator('.toast')).toContainText('Your data isn’t encrypted. It only stops others using it.');
   const lock = (await saved(page)).settings.lock;
   expect(lock).toMatchObject({ id: 'AQIDBAUGBwg' });
   expect(lock.key.length).toBeGreaterThan(80);
@@ -434,7 +436,7 @@ test('owed: a split spend, a part repayment and what you owe, with exact cents',
   await expect(page.locator('section[data-page=owed] button.row', { hasText: 'Dim sum (split)' })).toHaveText('Dim sum (split)HK$125.00');
   // I owe Mum HK$45.20: not part of either balance until it's paid.
   await page.locator('#dock').getByRole('button', { name: 'I owe someone' }).click();
-  await page.locator('dialog[open]').getByLabel('Who do you owe?').fill('Mum');
+  await page.locator('dialog[open]').getByLabel('Who', { exact: true }).fill('Mum');
   await page.locator('dialog[open] .amount-field input').fill('45.20');
   await page.locator('dialog[open]').getByRole('button', { name: 'Add', exact: true }).click();
   await settle(page);

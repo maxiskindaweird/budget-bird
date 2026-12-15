@@ -18,6 +18,7 @@ import { searchKeys } from '../logic/search.js';
 import { openItem } from '../sheets/open.js';
 import { deleteWithUndo, entryPair } from '../sheets/entry.js';
 import { deleteMoveWithUndo } from '../sheets/move.js';
+import { owedLink } from './owed.js';
 
 const COLLAPSED = 13;
 let type = 'all';
@@ -100,6 +101,11 @@ function monthSummary(state, items = null) {
   });
 }
 
+/** Money owed, at the end of the list (Max, 2026-12-15: Activity leads there too, not only
+ *  Settings). Not at the top, where nothing is tappable. Left out of search and filter results. */
+function owedSection(state) {
+  return h('section.section.owed-end', { data: { flip: 'owed-end' } }, h('div.rows', owedLink(state)));
+}
 
 /** Search and Filter, kept from one render to the next so typing never loses its place. */
 function dock() {
@@ -147,7 +153,7 @@ export function render(root) {
     query = '';
     if (dockParts) dockParts.input.value = '';
     app.setDock(entryPair());
-    return append(root, monthSummary(app.state), emptyBird('No entries yet'));
+    return append(root, monthSummary(app.state), emptyBird('No entries yet'), owedSection(app.state));
   }
   const keys = searchKeys(app.state, query);
   const items = all.filter((it) => matches(it, keys));
@@ -171,6 +177,7 @@ export function render(root) {
     items.length > shown.length
       ? h('button.text-btn.show-all', { type: 'button', data: { flip: 'show-all' }, onclick: () => { expanded = true; render(root); } }, `Show all (${items.length})`)
       : null,
+    narrowed ? null : owedSection(app.state),
   );
   // The Filter button's icon becomes the count of filters on (an icon swap).
   app.setDock(dock());

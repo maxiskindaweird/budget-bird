@@ -1,12 +1,22 @@
 // Money owed (FEATURES-2.md §6): two one-line lists, "Owed to you" and "You owe". A row opens
 // its sheet: pay back all or part, edit, or delete. "I owe someone" and Done sit above the tab
 // bar. Owed money is never part of Total or Available to spend.
-import { h, append } from '../dom.js';
+import { h, append, icon } from '../dom.js';
 import { app } from '../ctx.js';
 import { row, sectionTitle, emptyBird, summary } from '../ui.js';
 import { formatMoney } from '../logic/money.js';
 import { owedSummary, owedLabel } from '../logic/owed.js';
 import { openOwedItem, openOwedForm } from '../sheets/owed.js';
+
+/** The row that opens this page, in Settings and at the end of Activity: what's owed, net. */
+export function owedLink(state) {
+  const { toYouTotal, youOweTotal } = owedSummary(state);
+  const net = toYouTotal || youOweTotal ? formatMoney(toYouTotal - youOweTotal, { compact: true, sign: 'auto' }) : 'None';
+  return row('Money owed', h('span.row-end', h('span.row-figure.dim', net), icon('chevron', 'icon dim')), {
+    onclick: () => app.go('owed', { push: true }),
+    label: 'Money owed',
+  });
+}
 
 function list(title, rows) {
   if (!rows.length) return null;

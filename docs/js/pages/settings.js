@@ -18,10 +18,10 @@ import { exportBackup, planImport, recordCounts, importChanges, describeChanges 
 import { toCSV } from '../logic/csv.js';
 import { resetAll } from '../logic/store.js';
 import { formatShort, todayISO } from '../logic/dates.js';
-import { formatMoney, currencySymbol, symbolIn } from '../logic/money.js';
+import { currencySymbol, symbolIn } from '../logic/money.js';
 import { currencyList, currencyName } from '../logic/currency.js';
 import { activeCount } from '../logic/categories.js';
-import { owedSummary } from '../logic/owed.js';
+import { owedLink } from './owed.js';
 import { backupFileName, BACKUP_AFTER_DAYS } from '../logic/reminders.js';
 import { createLock, checkLock, canLock } from '../lock.js';
 import { allowBadge, updateBadge } from '../badge.js';
@@ -100,8 +100,10 @@ export function hideSwitch(state, prefix = 'set') {
 /** Lock with Face ID. On: make a passkey (from this tap). Off: only after one good unlock. */
 export function lockSwitch(state, prefix = 'set') {
   const on = Boolean(state.settings.lock);
-  const el = h('input.switch', { type: 'checkbox', role: 'switch', checked: on, id: `${prefix}-lock`, disabled: !canLock() && !on });
-  const note = h('p.field-note', { role: 'status' }, canLock() || on ? 'Your data isn’t encrypted. It only stops others using it.' : 'Face ID isn’t available in this browser.');
+  // No standing note (Max, 2026-12-15): the warning comes once, as the lock goes on, and a
+  // reason only when a tap can't work.
+  const el = h('input.switch', { type: 'checkbox', role: 'switch', checked: on, id: `${prefix}-lock` });
+  const note = h('p.field-note', { role: 'status' });
   let busy = false;
   el.addEventListener('change', async () => {
     if (busy) return;
@@ -112,8 +114,13 @@ export function lockSwitch(state, prefix = 'set') {
       const made = await createLock();
       if (made.ok) {
         el.checked = true;
+        note.textContent = '';
         app.commit(setSettings(app.state, { lock: made.lock }), { rerender: false });
-      } else if (made.reason) note.textContent = made.reason;
+        app.toast('Your data isn’t encrypted. It only stops others using it.');
+      } else if (made.reason) {
+        note.textContent = made.reason;
+        shake(el);
+      }
     } else if (await checkLock(app.state.settings.lock)) {
       el.checked = false;
       app.commit(setSettings(app.state, { lock: null }), { rerender: false });
@@ -129,7 +136,7 @@ export function lockSwitch(state, prefix = 'set') {
 /** The app icon badge: asks for notification permission from this tap. Refused: back off. */
 function badgeSwitch(state) {
   const el = h('input.switch', { type: 'checkbox', role: 'switch', checked: state.settings.badge === true, id: 'set-badge' });
-  const note = h('p.field-note', { role: 'status' }, 'Bills overdue or due soon. It can be a day out of date.');
+  const note = h('p.field-note', { role: 'status' });
   el.addEventListener('change', async () => {
     if (!el.checked) {
       const next = setSettings(app.state, { badge: false });
@@ -176,7 +183,6 @@ function selectRow(label, select, shown) {
  *  tap on Total (with its chevron) on Home: a row here would push the page past 1,350px. */
 function listsSection(state) {
   const spends = state.presets.filter((p) => p.type === 'out');
-  const owed = owedSummary(state);
   const start = h('select', { id: 'set-start' });
   for (let d = 1; d <= 31; d++) start.append(h('option', { value: String(d) }, ordinal(d)));
   start.value = String(state.settings.monthStartDay);
@@ -195,10 +201,7 @@ function listsSection(state) {
       selectRow('Currency', currency, currencyName(currencyOf(state))),
       row('Quick spends', linkEnd(`${spends.length} of ${MAX_PRESETS}`), { onclick: openQuickSpends, label: 'Edit quick spends' }),
       row('Categories', linkEnd(String(activeCount(state))), { onclick: openCategories, label: 'Edit categories' }),
-      row('Money owed', linkEnd(owed.toYouTotal || owed.youOweTotal ? formatMoney(owed.toYouTotal - owed.youOweTotal, { compact: true, sign: 'auto' }) : 'None'), {
-        onclick: () => app.go('owed', { push: true }),
-        label: 'Money owed',
-      }),
+      owedLink(state),
     ),
   );
 }

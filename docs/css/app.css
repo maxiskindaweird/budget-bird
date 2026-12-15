@@ -100,6 +100,21 @@ body {
   margin: 0;
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--stack-h, 0px));
 }
+/* An app, not a document (Max, 2026-12-15): pressing Spend, a row or a tab never selects its
+   words or opens the copy menu. Typing fields still select; the privacy and 404 pages are
+   documents and stay selectable. Chrome turns selection back on in an open dialog: sheets too. */
+body:not(.static),
+body:not(.static) dialog {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body:not(.static) :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* Paper grain: one static tile, tinted with ink, at 4% over the page, header and tab bar
    (sheets and toasts sit above it), and over the loading screen. It never takes a tap.
    It starts 12px down. iOS 26 looks 4px below the top for a solid fixed or sticky bar to
@@ -838,7 +853,9 @@ html[data-route='damaged'] body {
   border: 0;
   background: transparent;
   color: var(--text);
-  overflow: hidden;
+  /* Not a scroller. Safari brings the focused field into view a frame late, while the sheet is
+     still below the screen; scrolling this box to do it made the sheet jump, then snap back. */
+  overflow: clip;
 }
 .sheet-host::backdrop {
   background: transparent;
@@ -856,15 +873,17 @@ html[data-route='damaged'] body {
   background: var(--scrim);
   opacity: 0;
 }
+/* --kb is the keyboard's height and --above-kb the screen left above it, both set by sheet.js. */
 .sheet {
   --kb: 0px;
+  --above-kb: 100%;
   position: absolute;
   left: 0;
   right: 0;
   bottom: var(--kb);
   margin: 0 auto;
   max-width: 560px;
-  max-height: min(70%, calc(100% - var(--safe-top) - 24px - var(--kb)));
+  max-height: min(70%, calc(var(--above-kb) - var(--safe-top) - 24px));
   display: flex;
   flex-direction: column;
   background: var(--card);
@@ -925,6 +944,10 @@ html[data-route='damaged'] body {
   gap: 12px;
   padding: 12px var(--pad-r) calc(12px + var(--safe-bottom)) var(--pad-l);
   border-top: var(--pen) solid var(--line);
+}
+/* With the keyboard up, the home indicator is under the keyboard: no gap kept for it. */
+.sheet.typing .sheet-foot {
+  padding-bottom: 12px;
 }
 .sheet-foot.single {
   grid-template-columns: 1fr;
@@ -1650,7 +1673,7 @@ html[data-route='damaged'] .tabs {
     border-radius: var(--r-sheet);
     border-bottom: var(--pen) solid var(--ink);
     /* The same 70% cap as on a phone, with room above and below it. */
-    max-height: min(70%, calc(100% - 64px - var(--kb)));
+    max-height: min(70%, calc(var(--above-kb) - 64px));
   }
 }
 
@@ -2201,6 +2224,11 @@ button.meter:active {
 .settings-card > .field-note:last-child {
   border-bottom: 0;
   padding-bottom: 0;
+}
+/* Empty until a tap can't work: no space, but still in the page, so what it says is announced. */
+.field-note:empty {
+  padding: 0;
+  border-bottom: 0;
 }
 
 /* Settings → Categories: drag a grip to reorder. */

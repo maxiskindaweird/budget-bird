@@ -327,8 +327,9 @@ Weight 600 is kept for an error, a destructive confirmation, Undo in a toast and
 - **A summary first.** Every page opens with a dim label, an optional figure and plain rows. Nothing in it can be tapped.
 - **Reach.** Nothing tappable sits in the top 25% of the screen at 390×844 or 430×932; the hero figure and Home's Total are the two exceptions. Main actions sit in the dock above the tab bar (Home's Income and Spend, Activity's Search and Filter, Insights' views, Settings' Done) or under their list (New bill, Set a limit, New goal). `tests/ui/reach.spec.js` checks both sizes.
 - **Heights.** Home fits 390×844 without scrolling. Every other page is 500 to 1,350px tall at 390px wide.
+- **An app, not a document** (Max, 2026-12-15). A long press on a button, row, tab or sheet never selects its words or opens the copy menu; typing fields still do, and the privacy and 404 pages stay selectable.
 - **One-line rows.** Name on the left, cut with an ellipsis if it must be; figure on the right. No helper text under headings.
-- **Subtext only when needed** (Max, 2026-12-15). A dim note goes under a control only if it warns about data, privacy or a side effect you wouldn't expect (Face ID's "Your data isn’t encrypted", Paying logs spending), says why an action is missing (the most quick spends or categories, a split that can't change), or shows the result of what you typed (a split's shares). Never to explain what something is or how to use it. The meter's "Resets in … · … a day within limits" is a figure, not a note.
+- **Subtext only when needed** (Max, 2026-12-15). A dim note goes under a control only if it warns about data, privacy or a side effect you wouldn't expect (Paying logs spending), says why an action is missing (the most quick spends or categories, a split that can't change), or shows the result of what you typed (a split's shares). Never to explain what something is or how to use it. Settings has none under its switches ("remove the small text in settings", Max, 2026-12-15): Face ID's "Your data isn’t encrypted" is a toast as the lock goes on, and a switch that can't work says why when tapped. The meter's "Resets in … · … a day within limits" is a figure, not a note.
 
 ## Elevation & Depth
 
@@ -375,12 +376,12 @@ A 51×31px capsule on the bar track with an ink edge. Turned on, Coin Gold fades
 Only around a block that holds controls (the switches in Settings, Automatic saving in Goals): Card White, ink edge, 16px corners and padding.
 
 ### Navigation
-- **Tab bar:** Home, Activity, Budgets, Goals and Insights, 54px, on the page colour under a 1.5px ink rule. Labels are 11px Dim Slate; the current tab is Ink Navy, with a gold watercolour blot under its icon in Budget Bird. Settings and Money owed keep the tab they came from marked.
+- **Tab bar:** Home, Activity, Budgets, Goals and Insights, 54px, on the page colour under a 1.5px ink rule. Labels are 11px Dim Slate; the current tab is Ink Navy, with a gold watercolour blot under its icon in Budget Bird. Settings and Money owed keep the tab they came from marked. Money owed opens from Settings, from the end of Activity (left out of search and filter results) and, while someone owes you, from Home.
 - **Dock:** a strip on the page colour just above the tab bar, under a soft-line rule, with 8px padding. It holds the current page's controls.
 - **Header:** 44px, the bird at 28px beside the page title in Newsreader. No controls.
 
 ### Sheets
-Card White, 22px top corners, an ink edge and a grabber, the title in Newsreader 20px. At most 70% of the screen tall and 560px wide. A sheet springs up (about 350ms) and can be dragged down. Its buttons sit in a footer, [Cancel][main] or [Close][main]; any other action is a text link above it.
+Card White, 22px top corners, an ink edge and a grabber, the title in Newsreader 20px. At most 70% of the screen tall and 560px wide. A sheet springs up (about 350ms) and can be dragged down. Its buttons sit in a footer, [Cancel][main] or [Close][main]; any other action is a text link above it. Nothing scrolls it on the way up: it is not a scroller, because Safari brings the focused control into view a frame late, while the sheet is still below the screen. With the keyboard up, the sheet sits on the keyboard and is never taller than the screen left above it (less the status bar and 24px), so its top stays in sight however iOS pans; the gap kept for the home indicator goes, and the field being typed in stays in view. Field labels fit their 92px on one line ("Who", not "Who do you owe?").
 
 ### Toast
 Inverted: Ink Navy with page-coloured text, 16px corners, 52px tall, just above the dock. Undo is weight 600. It closes after 4 seconds, or 6 with Undo, and waits while it has focus or the pointer.

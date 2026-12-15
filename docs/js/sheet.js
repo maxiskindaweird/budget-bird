@@ -17,10 +17,12 @@ export const project = (v, rate = 0.998) => ((v / 1000) * rate) / (1 - rate);
 /** Soft resistance past the top edge. */
 export const rubber = (over, dim) => (over * dim * 0.55) / (dim + 0.55 * Math.abs(over));
 
-function keyboardInset() {
+/** The keyboard's height, and the height of the screen left above it. iOS shrinks the visual
+ *  viewport for the keyboard, and may also pan it down the page (offsetTop) to show a field. */
+function keyboard() {
   const vv = window.visualViewport;
-  if (!vv) return 0;
-  return Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  if (!vv) return { inset: 0, above: null };
+  return { inset: Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)), above: Math.round(vv.height) };
 }
 
 /**
@@ -103,8 +105,25 @@ export function openSheet({ title, build, onClosed, className = '' }) {
     else go();
   }
 
+  // The sheet sits on the keyboard, and is never taller than the screen left above it, so its
+  // top stays in sight even when iOS has panned the screen. While the keyboard is up, the gap
+  // kept for the home indicator goes, and the field being typed in stays in sight.
   function onViewport() {
-    panel.style.setProperty('--kb', `${keyboardInset()}px`);
+    const kb = keyboard();
+    panel.style.setProperty('--kb', `${kb.inset}px`);
+    if (kb.above) panel.style.setProperty('--above-kb', `${kb.above}px`);
+    panel.classList.toggle('typing', kb.inset > 0);
+    if (kb.inset > 0) keepFieldInView();
+  }
+
+  /** Scroll the sheet's body (never the page) so the focused field clears the edges. */
+  function keepFieldInView() {
+    const el = document.activeElement;
+    if (!el || el === body || !body.contains(el)) return;
+    const box = (el.closest('.field, .amount-field, .check') || el).getBoundingClientRect();
+    const view = body.getBoundingClientRect();
+    if (box.bottom > view.bottom - 8) body.scrollTop += box.bottom - view.bottom + 8;
+    else if (box.top < view.top + 8) body.scrollTop -= view.top + 8 - box.top;
   }
 
   /* ---------- drag to close ---------- */

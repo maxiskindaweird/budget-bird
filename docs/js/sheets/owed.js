@@ -100,7 +100,7 @@ export function openOwedForm({ item = null } = {}) {
       const form = h(
         'form',
         { onsubmit: save, novalidate: true },
-        h('div.fields.flush', field(owe ? 'Who do you owe?' : 'Who owes you?', person)),
+        h('div.fields.flush', field('Who', person)),
         amount?.el,
         cats ? h('div.fields.flush', field('Category', cats.el)) : null,
         fromSplit ? h('p.form-note', 'To change the amount, edit the spend it came from.') : null,
