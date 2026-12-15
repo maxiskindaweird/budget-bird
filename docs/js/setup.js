@@ -7,7 +7,7 @@ import { app } from './ctx.js';
 import { shake, swapIn, fadeIn, reshape, changePlace, bubbleHop, typeOut, turnPage, growIn, HOP_OPEN, MS } from './motion.js';
 import { amountInput } from './ui.js';
 import { isIOS, isInstalled } from './platform.js';
-import { parseAmount, toInput, currencySymbol, decimals, sampleIn } from './logic/money.js';
+import { parseAmount, toInput, currencySymbol, decimals } from './logic/money.js';
 import { currencyOf } from './logic/state.js';
 import { totals } from './logic/ledger.js';
 import { fixBalance, setSettings, setBudget, setUi, MAX_PRESETS } from './logic/actions.js';
@@ -58,13 +58,9 @@ function install() {
 function currency() {
   const select = currencySelect(currencyOf(app.state), 'setup-currency');
   select.setAttribute('aria-label', 'Currency');
-  const sample = h('p.form-note');
-  const show = () => (sample.textContent = `Amounts will look like ${sampleIn(select.value)}.`);
-  select.addEventListener('change', show);
-  show();
   return {
     say: 'Which currency do you use?',
-    el: h('div.setup-form', h('div.setup-currency', select, icon('chevron', 'icon')), sample),
+    el: h('div.setup-form', h('div.setup-currency', select, icon('chevron', 'icon'))),
     apply: (state) => ({ state: select.value === currencyOf(state) ? state : setSettings(state, { currency: select.value }) }),
   };
 }
@@ -74,8 +70,7 @@ function balance() {
   const amount = amountInput({ value: total > 0 ? toInput(total) : '', label: 'Money you have now' });
   return {
     say: 'How much money do you have right now?',
-    // Which money: what you could spend today, not savings you've put away.
-    el: h('div.setup-form', amount.el, h('p.form-note', 'Cash plus the accounts you spend from. It isn’t counted as income.')),
+    el: h('div.setup-form', amount.el),
     focus: amount.input,
     apply(state) {
       const typed = amount.input.value.trim();
@@ -114,7 +109,7 @@ function monthStart() {
   }
   return {
     say: 'When does your money usually come in?',
-    el: h('div.setup-form', grid, h('p.form-note', 'Your budget month starts on this day. In a shorter month, it starts on the last day.')),
+    el: h('div.setup-form', grid),
     apply: (state) => ({ state: day === state.settings.monthStartDay ? state : setSettings(state, { monthStartDay: day }) }),
   };
 }
@@ -127,7 +122,8 @@ function quickSpends() {
     ...own.map((p) => ({ preset: p, on: true, name: p.name, amount: p.amount, categoryId: p.categoryId })),
     ...offers.map((s) => ({ preset: null, on: false, ...s })),
   ];
-  const note = h('p.form-note', { role: 'status' }, `Add a price to use one, up to ${MAX_PRESETS}. Tap a name to edit it.`);
+  // Says something only when a seventh is turned on.
+  const note = h('p.form-note.live', { role: 'status' });
   const list = h('div.setup-spends');
   const { symbol, after } = currencySymbol();
   for (const r of rows) {
@@ -199,7 +195,6 @@ function budgets() {
     el: h(
       'div.setup-form.setup-limits',
       inputs.map(({ id, a }) => h('div.setup-limit', h('span.setup-limit-name', categoryName(id, app.state)), a.el)),
-      h('p.form-note', 'A limit for each month. Leave one empty for no limit.'),
     ),
     apply(state) {
       let next = state;

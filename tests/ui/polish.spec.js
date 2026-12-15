@@ -134,3 +134,56 @@ test('a Get started replay can be left: Close on Welcome, Escape on a later step
   await expect(s).toHaveCount(0);
   await expect(page.locator('#page-title')).toHaveText('Settings');
 });
+
+/* Subtext only when needed (Max, 2026-12-15): a warning, why an action is missing, or the
+   result of what was typed. Nothing that only explains. */
+const notes = (scope) => scope.locator('.form-note:visible, .field-note:visible');
+
+test('Get started has no notes', async ({ page }) => {
+  await boot(page, { data: 'none' });
+  const s = page.locator('.setup');
+  await s.getByRole('button', { name: 'Start' }).click();
+  const seen = {};
+  // Currency, balance, month start, quick spends, limits, look and feel.
+  for (let step = 0; step < 6; step++) {
+    seen[await s.locator('.bubble-text').textContent()] = await notes(s.locator('.setup-body')).allTextContents();
+    await s.getByRole('button', { name: 'Skip' }).click();
+  }
+  expect(Object.keys(seen)).toHaveLength(6);
+  // Look and feel keeps Face ID's warning, as Settings does; nothing else has a note.
+  for (const [say, texts] of Object.entries(seen)) expect(texts, say).toEqual(say === 'Make me yours.' ? ['Your data isn’t encrypted. It only stops others using it.'] : []);
+});
+
+test('the quick spends step speaks only when a seventh is turned on', async ({ page }) => {
+  await boot(page, { route: 'settings' });
+  await page.getByRole('button', { name: 'Get started' }).click();
+  const s = page.locator('.setup');
+  await s.getByRole('button', { name: 'Start' }).click();
+  for (let i = 0; i < 3; i++) await s.getByRole('button', { name: 'Skip' }).click();
+  await expect(s.locator('.bubble-text')).toHaveText('What do you buy most?');
+  const status = s.getByRole('status');
+  await expect(status).toHaveText('');
+  // The sample has three; three more make six.
+  for (const name of ['Lunch', 'Coffee', 'Bus fare']) await s.getByLabel(`Use ${name}`).check();
+  await expect(status).toHaveText('');
+  await s.getByLabel('Use Snacks').click();
+  await expect(status).toHaveText('6 is the most.');
+  await expect(s.getByLabel('Use Snacks')).not.toBeChecked();
+});
+
+test('the notes left are warnings, a reason or a result', async ({ page }) => {
+  await boot(page, { route: 'settings' });
+  expect(await notes(page.locator('.page')).allTextContents()).toEqual([
+    'Your data isn’t encrypted. It only stops others using it.',
+    'Bills overdue or due soon. It can be a day out of date.',
+  ]);
+  await page.getByRole('button', { name: 'Edit categories' }).click();
+  await expect(sheet(page)).toBeVisible();
+  expect(await notes(sheet(page)).allTextContents()).toEqual([]);
+  await page.keyboard.press('Escape');
+  await settle(page);
+  await page.getByRole('link', { name: 'Home' }).click();
+  await page.getByRole('button', { name: /^Total .*Fix my balance$/ }).click();
+  await expect(sheet(page)).toBeVisible();
+  expect(await notes(sheet(page)).allTextContents()).toEqual([]);
+});

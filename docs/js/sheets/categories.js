@@ -104,7 +104,6 @@ export function openCategories() {
         body.replaceChildren(
           ...[
             h('div.seg-wrap', seg.el),
-            h('p.form-note', `${activeCount(state)} of ${MAX_ACTIVE} in use. Drag a grip to reorder.`),
             h('p.visually-hidden', { id: 'cat-reorder-help' }, 'Drag, or use the up and down arrow keys, to move it.'),
             listEl,
             full
@@ -184,7 +183,7 @@ export function openCategories() {
           'form',
           { onsubmit: save, novalidate: true },
           h('div.fields.flush', field('Name', name)),
-          cat ? h('p.form-note', used ? 'Used before, so it can be archived: it leaves the pickers and its limit goes, but its history stays.' : 'Never used, so it can be deleted.') : null,
+          cat && used ? h('p.form-note', 'Used before, so it can be archived: it leaves the pickers and its limit goes, but its history stays.') : null,
           error,
           links,
         );

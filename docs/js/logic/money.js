@@ -66,12 +66,6 @@ export function floorStep(cents) {
   return divFloor(cents, s) * s;
 }
 
-/** How 1,234.50 reads in another currency, in this number style: "HK$1,234.50", "¥1,235". */
-export function sampleIn(other) {
-  const d = Math.min(2, new Intl.NumberFormat('en', { style: 'currency', currency: other }).resolvedOptions().maximumFractionDigits);
-  return tidy(new Intl.NumberFormat(locale, { style: 'currency', currency: other, currencyDisplay: 'symbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(1234.5));
-}
-
 /** Another currency's symbol in this number style ("HK$", "€"), or its code where it has none. */
 export function symbolIn(other) {
   const parts = new Intl.NumberFormat(locale, { style: 'currency', currency: other, currencyDisplay: 'symbol' }).formatToParts(1);

@@ -328,6 +328,7 @@ Weight 600 is kept for an error, a destructive confirmation, Undo in a toast and
 - **Reach.** Nothing tappable sits in the top 25% of the screen at 390×844 or 430×932; the hero figure and Home's Total are the two exceptions. Main actions sit in the dock above the tab bar (Home's Income and Spend, Activity's Search and Filter, Insights' views, Settings' Done) or under their list (New bill, Set a limit, New goal). `tests/ui/reach.spec.js` checks both sizes.
 - **Heights.** Home fits 390×844 without scrolling. Every other page is 500 to 1,350px tall at 390px wide.
 - **One-line rows.** Name on the left, cut with an ellipsis if it must be; figure on the right. No helper text under headings.
+- **Subtext only when needed** (Max, 2026-12-15). A dim note goes under a control only if it warns about data, privacy or a side effect you wouldn't expect (Face ID's "Your data isn’t encrypted", Paying logs spending), says why an action is missing (the most quick spends or categories, a split that can't change), or shows the result of what you typed (a split's shares). Never to explain what something is or how to use it. The meter's "Resets in … · … a day within limits" is a figure, not a note.
 
 ## Elevation & Depth
 
@@ -426,7 +427,7 @@ A tap anywhere shows the finished page at once. Under Reduce Motion it all fades
 - **Don't** add shadows, gradients, blur or glass.
 - **Don't** put watercolour anywhere but bar fills, the blot behind the empty-state bird and the selected tab; never in the dark themes, and never behind a figure.
 - **Don't** use `@keyframes`, or animate colour, size or position.
-- **Don't** put helper text under a heading or a caption explaining a section.
+- **Don't** put helper text under a heading or a caption explaining a section, or a note under a control that only explains it.
 - **Don't** use a raw colour on a screen; use the theme roles.
 - **Don't** redraw, recolour or crop the bird images in `docs/brand/`.
 - **Don't** let a sheet grow past 70% of the screen, or put its buttons anywhere but the footer.

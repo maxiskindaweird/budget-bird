@@ -1098,6 +1098,11 @@ html[data-route='damaged'] body {
 .form-note:empty {
   display: none;
 }
+/* A live note stays in the page while empty, so what it says later is announced. */
+.form-note.live:empty {
+  display: block;
+  margin: 0;
+}
 
 /* Switch (input.switch, so it outranks the plain field input rules above) */
 input.switch {

@@ -53,7 +53,7 @@ export function openOwedItem(id) {
           spend ? row('For', `${spend.name}, ${formatShort(spend.date, app.today)}`) : row('Since', formatShort(item.date, app.today)),
           !toYou ? row('Category', categoryName(item.categoryId, app.state)) : null,
         ),
-        h('p.form-note', toYou ? 'Pay back all of it, or change the amount for part. The rest stays owed.' : 'Paying logs spending in this category.'),
+        toYou ? null : h('p.form-note', 'Paying logs spending in this category.'),
         amount.el,
         error,
         h(

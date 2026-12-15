@@ -17,7 +17,6 @@ test.describe('on a German phone', () => {
     await s.getByRole('button', { name: 'Start' }).click();
     await expect(s.locator('.bubble-text')).toHaveText('Which currency do you use?');
     await expect(s.getByLabel('Currency')).toHaveValue('EUR');
-    expect(await spaced(page, '.setup .form-note')).toBe('Amounts will look like 1.234,50 €.');
     await s.getByRole('button', { name: 'Next' }).click();
     await expect(s.getByLabel('Money you have now')).toHaveAttribute('placeholder', '0,00');
     await expect(s.locator('.amount-field .currency')).toHaveText('€');

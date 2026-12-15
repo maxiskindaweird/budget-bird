@@ -60,7 +60,7 @@ export function openQuickSpends() {
         const income = rows('in');
         body.replaceChildren(
           ...[
-            spends.length ? h('div.rows', spends) : h('p.nothing', 'Spends you log often, as buttons at the top of the Spend sheet.'),
+            spends.length ? h('div.rows', spends) : h('p.nothing', 'No quick spends yet'),
             canAddPreset(app.state, 'out')
               ? h('button.btn.secondary.wide.after-list', { type: 'button', onclick: () => form(null, 'out') }, 'Add quick spend')
               : h('p.nothing', `${MAX_PRESETS} is the most. Remove one to add another.`),

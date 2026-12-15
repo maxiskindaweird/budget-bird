@@ -33,7 +33,6 @@ export function openFixBalance() {
         { onsubmit: save, novalidate: true },
         h('p.sheet-text', 'How much do you actually have?'),
         amount.el,
-        h('p.form-note', 'Budget Bird adds one balance adjustment for the difference. It isn’t income or spending.'),
         error,
       );
       body.append(form);

@@ -65,11 +65,8 @@ test('Get started: completing every step makes the expected state', async ({ pag
   await s.getByRole('button', { name: 'Start' }).click();
   await expect(s.locator('.bubble-text')).toHaveText('Which currency do you use?');
   await expect(s.getByLabel('Currency')).toHaveValue('USD');
-  await expect(s.locator('.form-note')).toHaveText('Amounts will look like $1,234.50.');
   await s.getByLabel('Currency').selectOption('JPY');
-  await expect(s.locator('.form-note')).toHaveText('Amounts will look like ¥1,235.');
   await s.getByLabel('Currency').selectOption('HKD');
-  await expect(s.locator('.form-note')).toHaveText('Amounts will look like HK$1,234.50.');
   await s.getByRole('button', { name: 'Next' }).click();
   await expect(s.locator('.bubble-text')).toHaveText('How much money do you have right now?');
   // The steps after it already use the currency picked.

@@ -146,7 +146,6 @@ function openRecordSheet(entry) {
           owedItem ? row(entry.type === 'in' ? 'From' : 'To', owedItem.person || 'Split') : null,
           row('Date', formatShort(entry.date, app.today)),
         ),
-        h('p.form-note', entry.categoryId === ADJUST ? 'A correction to your total. It isn’t income or spending.' : 'Paid back money isn’t income or spending in Insights.'),
         h('div.sheet-links', h('button.text-btn', { type: 'button', onclick: () => { sheet.close(); deleteWithUndo(entry); } }, 'Delete')),
       );
       sheet.setFoot(h('button.btn.primary', { type: 'button', onclick: () => sheet.close() }, 'Done'));
