@@ -39,6 +39,13 @@ The automated tests run in Chromium and WebKit on a laptop. These need a real ph
 13. With Reduce Motion on (Settings → Accessibility → Motion), every motion becomes a short fade.
 14. In landscape, nothing sits under the notch.
 15. After a month with five or more spends ends, its review opens once on the next launch. A tap skips to the end and a swipe down closes it. With nothing over, it ends on the chime; past months are in Insights → Month → Monthly reviews.
+16. **Restore test.** Back up to Files, then Settings → **Reset all data**, then import that backup. Total, Reserved for goals, every budget and every goal match exactly.
+17. **Update test.** After the next deploy, open the app. "New version ready" shows; tap **Reload**. The data is the same as before.
+
+Two rules while it's new:
+
+- **Test entries only until the save format is settled.** Changing how data is saved could lose real entries. The last planned change to it is done, so once the restore test passes on the iPhone, real money data is fine.
+- **Keep this GitHub account for Budget Bird only.** Every project page under the same `github.io` address shares the app's storage, so another project there could read or clear its data.
 
 ## Working on it
 
