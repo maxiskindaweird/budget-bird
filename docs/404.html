@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="budget-bird">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Budget Bird: page not found</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#DFEBF3">
+  <meta name="color-scheme" content="light dark">
+  <!-- GitHub Pages serves this page for any missing path, at any depth: every link and file is
+       read from the app's own folder. -->
+  <base href="/budget-bird/">
+  <link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+  <script>
+    // The saved theme if it can be read, otherwise Budget Bird. Reads only.
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('budgetbird.state.v1'));
+        var t = s && s.settings && s.settings.theme;
+        if (t === 'budget-bird' || t === 'apple-dark' || t === 'harbour-night') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      var c = { 'budget-bird': '#DFEBF3', 'apple-dark': '#161617', 'harbour-night': '#0E1B1F' }[document.documentElement.dataset.theme];
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="static">
+  <main class="lost">
+    <div class="lost-top">
+      <img class="lost-bird" src="brand/bird-512.png" alt="" width="497" height="512">
+      <h1 class="lost-title">This page flew off.</h1>
+    </div>
+    <div class="lost-actions">
+      <a class="btn primary" href="./">Back to Budget Bird</a>
+    </div>
+  </main>
+</body>
+</html>

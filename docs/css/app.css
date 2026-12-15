@@ -2802,3 +2802,46 @@ button.meter:active {
     max-width: calc(var(--col) - 2 * var(--gutter));
   }
 }
+
+/* ---------- The pages beside the app: 404 and privacy ---------- */
+
+/* No tab bar here, so no room kept for one. */
+body.static {
+  padding: 0;
+}
+/* 404: the sitting bird and one line in the top half, the way back at the bottom. */
+.lost {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--safe-top) + 20px) var(--pad-r) calc(var(--safe-bottom) + 32px) var(--pad-l);
+}
+.lost-top {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+.lost-bird {
+  width: 112px;
+  height: auto;
+}
+.lost-title {
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 400;
+  text-align: center;
+}
+.lost-actions {
+  display: grid;
+  align-content: end;
+}
+@media (min-width: 900px) {
+  .lost-actions {
+    justify-self: center;
+    width: calc(var(--col) - 2 * var(--gutter));
+  }
+}

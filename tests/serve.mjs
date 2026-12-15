@@ -47,7 +47,9 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   } catch {
-    res.writeHead(404);
-    res.end('Not found');
+    // As GitHub Pages does: a missing path in the app gets the app's 404 page, with status 404.
+    const page = mount[0] === '/budget-bird/' ? await readFile(join(mount[1], '404.html')).catch(() => null) : null;
+    res.writeHead(404, page ? { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' } : {});
+    res.end(page ?? 'Not found');
   }
 }).listen(PORT, '127.0.0.1', () => console.log(`Budget Bird test server: http://localhost:${PORT}/budget-bird/`));

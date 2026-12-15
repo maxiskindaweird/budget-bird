@@ -2,9 +2,10 @@
 // Other github.io project sites share this origin, so it only ever deletes caches
 // named "budgetbird-…", and only its own old versions.
 // VERSION and FILES are written by `npm run stamp` (scripts/stamp-sw.mjs); a test checks they're current.
-const VERSION = 'budgetbird-affdb9918f';
+const VERSION = 'budgetbird-d71fb19f51';
 const FILES = [
   './',
+  './404.html',
   './brand/apple-touch-icon.png',
   './brand/bird-160.png',
   './brand/bird-512.png',
@@ -118,8 +119,15 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(VERSION);
       if (req.mode === 'navigate') {
-        const page = await cache.match('./index.html');
+        // A page we keep (the app, privacy, 404) opens from the cache, so it works offline.
+        const page = await cache.match(req, { ignoreSearch: true });
         if (page) return page;
+        // Any other path: GitHub Pages answers with the 404 page; offline, the kept copy of it.
+        try {
+          return await fetch(req);
+        } catch {
+          return (await cache.match('./404.html')) || Response.error();
+        }
       }
       const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
