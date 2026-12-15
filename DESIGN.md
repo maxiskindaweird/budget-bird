@@ -332,7 +332,7 @@ Weight 600 is kept for an error, a destructive confirmation, Undo in a toast and
 
 ## Elevation & Depth
 
-Flat. There are no shadows anywhere. A layer shows itself in three ways: Card White against the page, the 1.5px ink edge, and the scrim behind a sheet (Ink Navy at 34%; in the dark themes, the page colour at 74%). Paper grain, ink at 4%, lies over the page, header and tab bar in every theme and never takes a tap.
+Flat. There are no shadows anywhere. A layer shows itself in three ways: Card White against the page, the 1.5px ink edge, and the scrim behind a sheet (Ink Navy at 34%; in the dark themes, the page colour at 74%). Paper grain, ink at 4%, lies over the page, header and tab bar in every theme and never takes a tap. It starts 12px below the top: iOS 26 looks 4px down for a solid fixed or sticky bar to colour the status bar with, and blurs the top of the page when it finds none, so the solid header must be the first thing there. The 404 and privacy pages, which have no header, get a 12px page-coloured strip for the same reason.
 
 **Shadow Vocabulary:** none. No `box-shadow`, `drop-shadow`, `filter: blur` or `backdrop-filter` is used.
 

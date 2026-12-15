@@ -318,10 +318,20 @@ test('a tap during the animation shows the finished page at once', async ({ page
 
 test('Reduce Motion: it all fades in together in 300ms, with nothing drawn, counted or flown', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Record the review's fades as they start: the loading screen goes first now (150ms under
+  // Reduce Motion), so by the time the page is handed over the 300ms fade may have finished.
+  await page.addInitScript(() => {
+    window.__reviewFades = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, opts) {
+      if (this.classList?.contains('review')) window.__reviewFades.push(typeof opts === 'number' ? opts : opts?.duration);
+      return animate.call(this, frames, opts);
+    };
+  });
   await boot(page, { state: reviewState(), review: true });
   await review(page).waitFor();
   const at = await page.evaluate(() => ({
-    fades: document.querySelector('.review').getAnimations().map((a) => a.effect.getTiming().duration),
+    fades: window.__reviewFades,
     pose: document.querySelector('.flight-bird')?.dataset.pose,
     offsets: [...document.querySelectorAll('.review-slice')].map((c) => Number(c.getAttribute('stroke-dashoffset'))),
     total: document.querySelector('.review-total').textContent,

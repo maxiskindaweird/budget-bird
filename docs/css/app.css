@@ -101,18 +101,25 @@ body {
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--stack-h, 0px));
 }
 /* Paper grain: one static tile, tinted with ink, at 4% over the page, header and tab bar
-   (sheets and toasts sit above it), and over the loading screen. It never takes a tap. */
+   (sheets and toasts sit above it), and over the loading screen. It never takes a tap.
+   It starts 12px down. iOS 26 looks 4px below the top for a solid fixed or sticky bar to
+   colour the status bar with, ignoring pointer-events; a faint full-screen layer there hides
+   the header and iOS blurs the top of the page instead. The 12px it leaves meets the status
+   bar, which iOS paints flat in the header's colour anyway. */
 body::before,
 .splash::after {
   content: '';
   position: fixed;
-  inset: 0;
+  inset: 12px 0 0;
   z-index: 25;
   pointer-events: none;
   background: var(--ink);
   opacity: 0.04;
-  -webkit-mask: url('../textures/grain.webp') 0 0 / 144px 144px repeat;
-  mask: url('../textures/grain.webp') 0 0 / 144px 144px repeat;
+  /* The grain, faded in over its first 20px so it has no visible top edge. */
+  -webkit-mask: url('../textures/grain.webp') 0 0 / 144px 144px repeat, linear-gradient(transparent, #000 20px);
+  mask: url('../textures/grain.webp') 0 0 / 144px 144px repeat, linear-gradient(transparent, #000 20px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 h1,
@@ -2935,3 +2942,17 @@ body.static {
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
+
+/* The 404 and privacy pages have no header, so a solid strip of the page colour at the top
+   gives iOS 26 the bar it looks for 4px down (see the paper grain); without one it blurs the
+   top of the page. More than 10px tall, or iOS ignores it. */
+.top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 26;
+  height: 12px;
+  background: var(--page);
+}
+
