@@ -2,7 +2,7 @@
 // Other github.io project sites share this origin, so it only ever deletes caches
 // named "budgetbird-…", and only its own old versions.
 // VERSION and FILES are written by `npm run stamp` (scripts/stamp-sw.mjs); a test checks they're current.
-const VERSION = 'budgetbird-22303d2006';
+const VERSION = 'budgetbird-affdb9918f';
 const FILES = [
   './',
   './brand/apple-touch-icon.png',
