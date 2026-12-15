@@ -308,7 +308,7 @@ The monthly review's donut has six slices, the biggest category first; the sixth
 **Label/Mono Font:** Geist Mono, for table figures and dates, with tabular numbers. Every figure in a row also uses tabular lining numbers, so amounts line up.
 
 ### Hierarchy
-- **Hero** (Newsreader 400, 52/52px, −0.01em): Available to spend, and the monthly review's total. A balance too wide for the screen first drops its cents, then scales down from the left; it never clips.
+- **Hero** (Newsreader 400, 52/52px, −0.01em): Available to spend, the monthly review's total, and the name on the loading screen. A balance too wide for the screen first drops its cents, then scales down from the left; it never clips.
 - **Title** (Newsreader 400, 20/26px): the header title, section headings (each over an ink rule), sheet titles and the amount typed in a sheet.
 - **Body** (Geist 400, 16/22px; 500 on buttons and chips): rows, buttons, chips and inputs. 16px, so Safari never zooms into a field.
 - **Label** (Geist 500, 13/18px, Dim Slate): labels above figures, captions, notes and the segmented control. Table figures use Geist Mono at this size.
@@ -384,6 +384,9 @@ Card White, 22px top corners, an ink edge and a grabber, the title in Newsreader
 
 ### Toast
 Inverted: Ink Navy with page-coloured text, 16px corners, 52px tall, just above the dock. Undo is weight 600. It closes after 4 seconds, or 6 with Undo, and waits while it has focus or the pointer.
+
+### Loading screen
+Opening the app shows Max's bird at 160px with "Budget Bird" under it in the hero size, 12px apart, a little above the middle, on the page colour of the saved theme with the paper grain. It is in `index.html` itself, so it paints before any script, and it covers everything, toasts included. It stays until the app is ready, its fonts are in and 600ms have passed since opening (`MS.splashHold`). Whatever opens with the app (Get started, the monthly review, limit alerts) is built behind it first. Then, a frame later, the bird and the name grow to 104% and dissolve (220ms) while the screen fades a little behind them (400ms, ease-in-out), so they never sit as a ghost over the page coming through. Only opacity and transform move, and taps go through from the first frame of the fade. Under Reduce Motion the screen just fades, in 150ms. The 404 and privacy pages have none.
 
 ### Monthly review
 A full screen on the page colour. It opens by itself once, on the first launch after a budget month ends with five or more spends in it (after the unlock, when Face ID is on), and any time from Insights → Month → Monthly reviews. From the top:

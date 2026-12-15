@@ -40,6 +40,11 @@ export const MS = {
   loop: 380, // a reached goal's loop
   hover: 90, // over the figure, between coin and takeoff
   sheetWait: 800, // longest wait for a sheet to finish closing
+  // The loading screen (splash.js)
+  splashHold: 600, // it stays at least this long after the app opens…
+  splashOut: 400, // …then fades away in this long, the bird and name lifting toward you…
+  splashMark: 220, // …and dissolving first, so they never sit as a ghost over the page coming through
+  splashGiveUp: 10000, // if the app never starts, index.html takes the loading screen away after this
   // Get started (setup.js)
   page: 440, // the next step slides in from the side it comes from as the last one slides out
   place: 680, // the bird shrinks, flies to its new place and grows back
@@ -90,6 +95,9 @@ for (const k of CSS_MS) document.documentElement.style.setProperty(`--t-${k.repl
 
 /** An ease-out for the few motions that run on a clock rather than a spring. */
 export const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+/** An ease-in-out for a cross-fade: the change spreads over the whole time instead of arriving at once. */
+export const EASE_FADE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
 /** A CSS cubic-bezier as a function of progress, for motions drawn frame by frame. */
 function cubicBezier(x1, y1, x2, y2) {

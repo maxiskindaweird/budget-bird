@@ -35,6 +35,8 @@ export async function boot(page, { data = 'sample', theme = 'budget-bird', route
     [KEY, text, extra],
   );
   await page.goto(`/budget-bird/#${route}`);
+  // The loading screen goes first (it holds for MS.splashHold, then fades).
+  await page.locator('#splash').waitFor({ state: 'detached' });
   await page.evaluate(() => document.fonts.ready);
 }
 

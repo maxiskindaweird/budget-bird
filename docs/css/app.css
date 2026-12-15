@@ -2,12 +2,15 @@
    Type: exactly five sizes (the --fs-* tokens); a test fails on any other font-size.
    Spacing: 4, 8, 12, 16, 20 and 32px only; a test checks every margin, padding and gap. */
 
+/* Newsreader blocks rather than swaps: the loading screen covers the app until its fonts are
+   in, so the only text it holds back is the loading screen's name, which then never shows in a
+   fallback face first. */
 @font-face {
   font-family: 'Newsreader';
   src: url('../fonts/Newsreader-latin-opsz-wght.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: 'Geist';
@@ -98,8 +101,9 @@ body {
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--stack-h, 0px));
 }
 /* Paper grain: one static tile, tinted with ink, at 4% over the page, header and tab bar
-   (sheets and toasts sit above it). It never takes a tap. */
-body::before {
+   (sheets and toasts sit above it), and over the loading screen. It never takes a tap. */
+body::before,
+.splash::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -2895,4 +2899,39 @@ body.static {
     justify-self: center;
     width: calc(var(--col) - 2 * var(--gutter));
   }
+}
+
+/* The loading screen: the sitting bird and the name, a little above the middle, on the page
+   colour of the saved theme. Painted before any script; splash.js fades it away. It sits over
+   everything at launch, toasts included, with its own paper grain. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  display: grid;
+  place-content: center;
+  padding-bottom: 32px;
+  background: var(--page);
+  will-change: opacity;
+}
+/* The bird and the name lift a little toward you and dissolve as the screen fades. */
+.splash-mark {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  will-change: transform, opacity;
+}
+.splash-bird {
+  width: 160px;
+  height: auto;
+}
+/* The name at the hero figure's size and tracking: a title card, not a caption. */
+.splash-name {
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  font-size: var(--fs-hero);
+  line-height: var(--lh-hero);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }

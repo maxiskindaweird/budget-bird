@@ -8,6 +8,7 @@ import { shake, swapIn, fadeIn, reshape, changePlace, bubbleHop, typeOut, turnPa
 import { amountInput } from './ui.js';
 import { isIOS, isInstalled } from './platform.js';
 import { parseAmount, toInput, currencySymbol, decimals } from './logic/money.js';
+import { splashLeft } from './splash.js';
 import { currencyOf } from './logic/state.js';
 import { totals } from './logic/ledger.js';
 import { fixBalance, setSettings, setBudget, setUi, MAX_PRESETS } from './logic/actions.js';
@@ -339,7 +340,8 @@ export function showSetup({ first = false } = {}) {
     if (!turning) return;
     // The motion: the page turns, the bird moves if its place changed, the bubble types.
     if (!wasPlace) {
-      typeOut(typed, say, { delay: MS.reshape });
+      // On a first launch, the first words wait for the loading screen to go.
+      typeOut(typed, say, { delay: MS.reshape + splashLeft() });
       next.textContent = label;
       return;
     }

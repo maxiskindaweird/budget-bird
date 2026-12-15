@@ -18,6 +18,7 @@ import { prepareFlight, canFly, fly, cancelFlight, pressPoint } from './flight.j
 import { armAudio, setSoundEnabled, sounds } from './sound.js';
 import { showToast } from './toast.js';
 import { watchUpdates } from './update.js';
+import { liftSplash, afterSplash, splashUp } from './splash.js';
 import { closeAllSheets } from './sheet.js';
 import { isIOS, isInstalled } from './platform.js';
 import * as home from './pages/home.js';
@@ -431,8 +432,11 @@ function start(state, { fresh = false } = {}) {
   // First launch (nothing saved yet), or a Get started that wasn't finished: Get started.
   if (fresh || state.ui.setupDone === false) return showSetup({ first: true });
   if (state.settings.lock) return lockNow();
-  fireAlerts();
-  showDueReview();
+  // In view: as the loading screen fades, not behind it.
+  afterSplash(() => {
+    fireAlerts();
+    showDueReview();
+  });
 }
 
 /* ---------- Lock and hide when away ---------- */
@@ -530,13 +534,18 @@ wire();
 watchStack();
 prepareFlight();
 const loaded = loadState(localStorage);
-if (loaded.status === 'damaged') showDamaged(loaded);
-else start(loaded.state, { fresh: loaded.status === 'new' });
+try {
+  if (loaded.status === 'damaged') showDamaged(loaded);
+  else start(loaded.state, { fresh: loaded.status === 'new' });
+} finally {
+  // Even if starting fails, the loading screen goes, so the app never looks frozen behind it.
+  liftSplash();
+}
 
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker
     .register('./sw.js')
-    .then((reg) => watchUpdates(reg, () => isReviewing() || isSettingUp() || isLocked() || root.classList.contains('sheet-open')))
+    .then((reg) => watchUpdates(reg, () => splashUp() || isReviewing() || isSettingUp() || isLocked() || root.classList.contains('sheet-open')))
     .catch(() => {});
 }
