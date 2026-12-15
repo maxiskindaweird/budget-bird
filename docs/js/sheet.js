@@ -17,6 +17,52 @@ export const project = (v, rate = 0.998) => ((v / 1000) * rate) / (1 - rate);
 /** Soft resistance past the top edge. */
 export const rubber = (over, dim) => (over * dim * 0.55) / (dim + 0.55 * Math.abs(over));
 
+/* While a sheet is open, a finger moves only what can scroll under it (Max, 2026-12-15: with the
+   keyboard up, iOS let the whole screen, sheet and page, be dragged about). A drag on anything
+   else, or past the end of a scroller, is held still; a sideways scroller keeps its sideways drags.
+   The grabber's drag to close runs on pointer events, which this leaves alone. */
+let touch = null;
+function scrollerOf(el, axis) {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    if (!(e instanceof HTMLElement)) continue;
+    const cs = getComputedStyle(e);
+    if (axis === 'y' && /auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 1) return e;
+    if (axis === 'x' && /auto|scroll/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 1) return e;
+  }
+  return null;
+}
+document.addEventListener(
+  'touchstart',
+  (e) => {
+    if (!open.size || e.touches.length !== 1) return (touch = null);
+    const t = e.touches[0];
+    touch = { x: t.clientX, y: t.clientY, down: scrollerOf(e.target, 'y'), across: scrollerOf(e.target, 'x') };
+  },
+  { passive: true },
+);
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!open.size || !touch || !e.cancelable) return;
+    if (e.touches.length !== 1) return e.preventDefault();
+    const t = e.touches[0];
+    const dx = t.clientX - touch.x;
+    const dy = t.clientY - touch.y;
+    touch.x = t.clientX;
+    touch.y = t.clientY;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (!touch.across) e.preventDefault();
+      return;
+    }
+    const s = touch.down;
+    if (!s) return e.preventDefault();
+    const atTop = s.scrollTop <= 0;
+    const atEnd = s.scrollTop + s.clientHeight >= s.scrollHeight - 1;
+    if ((dy > 0 && atTop) || (dy < 0 && atEnd)) e.preventDefault();
+  },
+  { passive: false },
+);
+
 /** The keyboard's height, and the height of the screen left above it. iOS shrinks the visual
  *  viewport for the keyboard, and may also pan it down the page (offsetTop) to show a field. */
 function keyboard() {
@@ -26,11 +72,12 @@ function keyboard() {
 }
 
 /**
- * openSheet({ title, build(body, api), onClosed }) → api { close(), body, dialog, setTitle(), setFoot() }.
+ * openSheet({ title, build(body, api), ready(body, api), onClosed }) → api { close(), body, dialog, setTitle(), setFoot() }.
  * build() fills the body and calls api.setFoot() with the bottom buttons; call api.close() after saving,
  * or api.close({ delay: MS.swap }) to let "Saved" show first (the sheet stops taking taps at once).
+ * ready() runs once the sheet is on the page, before it is measured to slide up: for sizing it.
  */
-export function openSheet({ title, build, onClosed, className = '' }) {
+export function openSheet({ title, build, ready, onClosed, className = '' }) {
   const id = `sheet-title-${++seq}`;
   const heading = h('h2.sheet-title', { id }, title);
   const grabber = h('span.grabber');
@@ -40,32 +87,44 @@ export function openSheet({ title, build, onClosed, className = '' }) {
   const foot = h('footer.sheet-foot', { hidden: true });
   const panel = h('div.sheet', { class: className, role: 'document' }, grab, head, body, foot);
   const scrim = h('div.sheet-scrim');
-  const dialog = h('dialog.sheet-host', { aria: { labelledby: id } }, scrim, panel);
+  // Under the status bar: iOS colours the status bar from a solid bar at the top of the screen.
+  // The scrim is see-through, so iOS kept the page's light colour above a darkened page. This
+  // strip is the scrim's colour laid over the page, made solid, and darkens as the scrim does.
+  const edge = h('div.sheet-edge', { aria: { hidden: 'true' } });
+  const dialog = h('dialog.sheet-host', { aria: { labelledby: id } }, scrim, edge, panel);
 
   let height = 1;
   let closing = false;
   let finished = false;
   const quiet = reduced();
 
-  const draw = (at) => {
+  const dim = (o) => {
+    scrim.style.opacity = String(o);
+    edge.style.setProperty('--dim', o.toFixed(3));
+  };
+  // The sheet's place: y (sliding up, dragged, sliding away) plus a shift that carries it smoothly
+  // to where the keyboard has just put it.
+  const draw = () => {
     if (quiet) return;
-    panel.style.transform = `translate3d(0, ${at}px, 0)`;
-    scrim.style.opacity = String(Math.max(0, Math.min(1, 1 - at / height)));
+    const at = y.value;
+    panel.style.transform = `translate3d(0, ${at + shift.value}px, 0)`;
+    dim(Math.max(0, Math.min(1, 1 - at / height)));
     // The handle lags behind the sheet's movement by up to 4px, and catches up as it slows.
-    const lag = Math.max(-4, Math.min(4, -(y?.velocity || 0) * 0.0025));
+    const lag = Math.max(-4, Math.min(4, -(y.velocity || 0) * 0.0025));
     grabber.style.transform = Math.abs(lag) < 0.05 ? '' : `translateY(${lag.toFixed(2)}px)`;
   };
   const fade = (o) => {
     panel.style.opacity = String(o);
-    scrim.style.opacity = String(o);
+    dim(o);
   };
 
   const y = createSpring(0, {
     response: SPRING.sheet,
     precision: 0.5,
-    onUpdate: draw,
+    onUpdate: () => draw(),
     onRest: () => closing && finish(),
   });
+  const shift = createSpring(0, { response: SPRING.keyboard, precision: 0.5, onUpdate: () => draw() });
   const opacity = createSpring(0, {
     response: SPRING.fade,
     onUpdate: fade,
@@ -108,11 +167,23 @@ export function openSheet({ title, build, onClosed, className = '' }) {
   // The sheet sits on the keyboard, and is never taller than the screen left above it, so its
   // top stays in sight even when iOS has panned the screen. While the keyboard is up, the gap
   // kept for the home indicator goes, and the field being typed in stays in sight.
+  // The keyboard moves it at once (bottom and height are layout), so the jump is taken back with
+  // a shift, which then springs to nothing: the sheet glides with the keyboard instead of snapping
+  // (Max, 2026-12-15: closing the keyboard on New bill was sudden). The top edge is the one kept
+  // still, so the buttons are never left floating above an empty gap.
   function onViewport() {
     const kb = keyboard();
+    const before = quiet ? 0 : panel.getBoundingClientRect().top;
     panel.style.setProperty('--kb', `${kb.inset}px`);
     if (kb.above) panel.style.setProperty('--above-kb', `${kb.above}px`);
     panel.classList.toggle('typing', kb.inset > 0);
+    if (!quiet) {
+      const jump = before - panel.getBoundingClientRect().top;
+      if (Math.abs(jump) > 0.5) {
+        shift.set(shift.value + jump);
+        shift.to(0);
+      }
+    }
     if (kb.inset > 0) keepFieldInView();
   }
 
@@ -193,6 +264,7 @@ export function openSheet({ title, build, onClosed, className = '' }) {
   document.documentElement.classList.add('sheet-open');
   dialog.showModal();
   open.add(api);
+  ready?.(body, api);
   height = panel.offsetHeight || 400;
 
   window.visualViewport?.addEventListener('resize', onViewport);
@@ -203,7 +275,7 @@ export function openSheet({ title, build, onClosed, className = '' }) {
     opacity.to(1);
   } else {
     y.set(height);
-    draw(height);
+    draw();
     requestAnimationFrame(() => y.to(0));
   }
   return api;

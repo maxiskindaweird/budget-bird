@@ -5,6 +5,7 @@ import { h, append, icon } from '../dom.js';
 import { app } from '../ctx.js';
 import { barRow, limitRow, row, sectionTitle, segmented, summary, field, emptyBird, closeButton } from '../ui.js';
 import { menuButton } from '../menu.js';
+import { inkCheck } from '../motion.js';
 import { columnChart, pairTable } from '../chart.js';
 import { monthView, worthNoticing, incomeVsSpending, spendingSeries, RANGES } from '../logic/insights.js';
 import { budgetMonthFor, budgetMonthLabel, shiftBudgetMonth, inBudgetMonth } from '../logic/budgetMonth.js';
@@ -220,11 +221,21 @@ function duePage(state) {
 
 /* ---------- Habits ---------- */
 
+/** A milestone, as a line on a checklist (Max, 2026-12-15: the column of "Not yet" looked odd):
+ *  the filter sheet's tick box, inked when reached; one still to come says how far along it is. */
+function milestoneRow(m) {
+  const box = h('span.check-box', { class: m.done ? 'on' : '', aria: { hidden: 'true' } }, inkCheck('ink-check box-check'));
+  const figure = m.done ? h('span.visually-hidden', 'Done') : h('span.row-figure.dim', m.need > 1 ? `${m.have} of ${m.need}` : 'Not yet');
+  return h('div.row.milestone', { class: m.done ? 'done' : '' }, box, h('span.row-name', m.label), figure);
+}
+
 function habitsPage(state) {
   const log = loggingStreak(state, app.today);
   const lim = withinLimitsStreak(state, app.today);
-  const check = (done) =>
-    done ? h('span.row-figure.done', icon('check', 'icon small'), h('span.visually-hidden', 'Done')) : h('span.row-figure.dim', 'Not yet');
+  // Reached ones first, then the rest in the order they come.
+  const all = milestones(state, app.today);
+  const list = [...all.filter((m) => m.done), ...all.filter((m) => !m.done)];
+  const reached = all.filter((m) => m.done).length;
   return [
     h(
       'section',
@@ -235,7 +246,11 @@ function habitsPage(state) {
         row('Months within limits', lim.hasLimits ? `${lim.current} · best ${lim.best}` : h('span.row-figure.dim', 'No limits set')),
       ),
     ),
-    h('section.section', sectionTitle('Milestones'), h('div.rows', milestones(state, app.today).map((m) => row(m.label, check(m.done))))),
+    h(
+      'section.section',
+      sectionTitle('Milestones', h('span.section-count', `${reached} of ${all.length}`)),
+      h('div.rows', list.map(milestoneRow)),
+    ),
   ];
 }
 

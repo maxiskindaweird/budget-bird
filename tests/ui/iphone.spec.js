@@ -58,7 +58,7 @@ test('with the keyboard up, a sheet sits on it, its top in sight, its field in v
   // iOS shrinks the screen for the keyboard and pans it 40px down the page to show the field.
   const [KB, PAN] = [364, 40];
   await page.evaluate(([k, p]) => window.__kb(k, p), [KB, PAN]);
-  await settle(page, 100);
+  await settle(page, 700); // it glides there
   const vh = page.viewportSize().height;
   const box = await panel.boundingBox();
   const safeTop = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0);
@@ -74,7 +74,7 @@ test('with the keyboard up, a sheet sits on it, its top in sight, its field in v
   expect(field.y + field.height).toBeLessThanOrEqual(body.y + body.height + 0.5);
   // Keyboard away: back where it was.
   await page.evaluate(() => window.__kb(0, 0));
-  await settle(page, 100);
+  await settle(page, 700);
   const after = await panel.boundingBox();
   expect(Math.round(after.y + after.height)).toBe(Math.round(restBottom));
   await expect(panel).not.toHaveClass(/typing/);
@@ -156,4 +156,153 @@ test('Face ID where it can’t work: the switch says why when tapped, and stays 
   await lock.click();
   await expect(page.locator('section[data-page=settings] .field-note')).toContainText(['Face ID isn’t available in this browser.']);
   await expect(lock).not.toBeChecked();
+});
+
+/* ---------- Round two (2026-12-15, afternoon) ---------- */
+
+test('Money owed with nothing owed is just the bird; with something owed, the totals come back', async ({ page }) => {
+  await boot(page, { route: 'owed', data: 'empty' });
+  const owed = page.locator('section[data-page=owed]');
+  await expect(owed.locator('.empty-bird')).toBeVisible();
+  await expect(owed.locator('.summary')).toHaveCount(0);
+  await page.locator('#dock').getByRole('button', { name: 'I owe someone' }).click();
+  await settle(page);
+  await sheet(page).getByLabel('Who', { exact: true }).fill('Mum');
+  await sheet(page).locator('.amount-field input').fill('20');
+  await sheet(page).getByRole('button', { name: 'Add' }).click();
+  await expect(owed.locator('.summary')).toContainText('You owe');
+});
+
+test('the page never draws a focus ring when focus falls back to it (the black line across Money owed)', async ({ page }) => {
+  await boot(page, { route: 'owed' });
+  const ring = await page.evaluate(() => {
+    const main = document.getElementById('main');
+    main.focus();
+    return getComputedStyle(main).outlineStyle;
+  });
+  expect(ring).toBe('none');
+});
+
+test('nothing bounces: the page has no rubber band, a sheet’s body never hands its scroll on', async ({ page }) => {
+  await boot(page);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY)).toBe('none');
+  await openSpend(page);
+  expect(await sheet(page).locator('.sheet-body').evaluate((b) => getComputedStyle(b).overscrollBehaviorY)).toBe('contain');
+});
+
+test('with a sheet open, a drag moves only what can scroll; the rest of the screen stays put', async ({ page }) => {
+  await boot(page, { route: 'goals' });
+  await page.locator('section[data-page=goals]').getByRole('button', { name: /goal/i }).first().click();
+  await settle(page);
+  const result = await page.evaluate(() => {
+    try {
+      new Touch({ identifier: 0, target: document.body, clientX: 0, clientY: 0 });
+    } catch {
+      return null;
+    }
+    const drag = (el, from, to) => {
+      const t = (y) => new Touch({ identifier: 1, target: el, clientX: 200, clientY: y });
+      el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(from)], bubbles: true, cancelable: true }));
+      const move = new TouchEvent('touchmove', { touches: [t(to)], bubbles: true, cancelable: true });
+      el.dispatchEvent(move);
+      el.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true, cancelable: true }));
+      return move.defaultPrevented;
+    };
+    const dlg = document.querySelector('dialog[open]');
+    return { title: drag(dlg.querySelector('.sheet-title'), 300, 200), scrim: drag(dlg.querySelector('.sheet-scrim'), 100, 300) };
+  });
+  test.skip(result === null, 'Touch can’t be made by script in this browser');
+  expect(result).toEqual({ title: true, scrim: true });
+  // Closed: the page scrolls again under a finger.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog.sheet-host')).toHaveCount(0);
+  const free = await page.evaluate(() => {
+    const t = (y) => new Touch({ identifier: 2, target: document.body, clientX: 200, clientY: y });
+    document.body.dispatchEvent(new TouchEvent('touchstart', { touches: [t(400)], bubbles: true, cancelable: true }));
+    const move = new TouchEvent('touchmove', { touches: [t(300)], bubbles: true, cancelable: true });
+    document.body.dispatchEvent(move);
+    return move.defaultPrevented;
+  });
+  expect(free).toBe(false);
+});
+
+test('the keyboard moves a sheet with a glide, not a jump, both ways', async ({ page }) => {
+  await fakeKeyboard(page);
+  await boot(page, { route: 'budgets' });
+  await page.locator('section[data-page=budgets]').getByRole('button', { name: 'New bill' }).click();
+  await settle(page);
+  const panel = sheet(page).locator('.sheet');
+  for (const [k, p] of [
+    [364, 0],
+    [0, 0],
+  ]) {
+    // The same frame the keyboard moves, the sheet's top is still where it was; then it glides.
+    const [before, same] = await page.evaluate(([k, p]) => {
+      const el = document.querySelector('dialog[open] .sheet');
+      const a = el.getBoundingClientRect().top;
+      window.__kb(k, p);
+      return [a, el.getBoundingClientRect().top];
+    }, [k, p]);
+    expect(Math.abs(same - before)).toBeLessThan(1);
+    const mid = await page.evaluate(() => new Promise((r) => setTimeout(() => r(document.querySelector('dialog[open] .sheet').getBoundingClientRect().top), 90)));
+    await settle(page, 600);
+    const after = (await panel.boundingBox()).y;
+    expect(Math.abs(after - before)).toBeGreaterThan(40);
+    // Part of the way there at 90ms: moving, not waiting and then snapping.
+    expect(Math.min(before, after) < mid && mid < Math.max(before, after)).toBe(true);
+  }
+});
+
+test('the Filter sheet keeps one height whichever type is picked', async ({ page }) => {
+  await boot(page, { route: 'activity' });
+  await page.locator('#dock').getByRole('button', { name: /^Filter/ }).click();
+  await settle(page);
+  const panel = sheet(page).locator('.sheet');
+  const heights = [];
+  for (const type of ['All', 'Spending', 'Income', 'Goals', 'Owed']) {
+    await sheet(page).getByRole('button', { name: type, exact: true }).click();
+    heights.push(Math.round((await panel.boundingBox()).height));
+  }
+  expect(new Set(heights).size).toBe(1);
+});
+
+test('Home shows an eye beside Available to spend; a tap on it hides the amounts, and it crosses out', async ({ page }) => {
+  await boot(page);
+  const label = page.locator('section[data-page=home] .hero-label');
+  await expect(label.locator('use')).toHaveAttribute('href', '#i-eye');
+  await label.locator('.hero-eye').click();
+  await expect(page.locator('section[data-page=home] .hero-figure')).toHaveAttribute('aria-pressed', 'true');
+  await expect(label.locator('use')).toHaveAttribute('href', '#i-eye-off');
+});
+
+test('milestones are a checklist: reached first, ticked; the rest say how far along they are', async ({ page }) => {
+  await boot(page, { route: 'insights' });
+  await page.getByRole('button', { name: 'Habits' }).click();
+  const section = page.locator('section.section', { has: page.getByRole('heading', { name: 'Milestones' }) });
+  const rows = section.locator('.milestone');
+  await expect(rows).toHaveCount(8);
+  const done = await section.locator('.milestone.done').count();
+  await expect(section.locator('.section-count')).toHaveText(`${done} of 8`);
+  // Every reached one comes before every one still to come.
+  const order = await rows.evaluateAll((els) => els.map((e) => e.classList.contains('done')));
+  expect(order).toEqual([...order].sort((a, b) => b - a));
+  await expect(section.locator('.milestone', { hasText: '100 entries' })).toBeVisible();
+  for (const text of await section.locator('.milestone:not(.done) .row-figure').allTextContents()) expect(text).toMatch(/^(Not yet|\d+ of \d+)$/);
+});
+
+test('an empty state’s words are centred under the bird', async ({ page }) => {
+  await boot(page, { route: 'owed', data: 'empty' });
+  expect(await page.locator('.empty-bird figcaption').evaluate((f) => getComputedStyle(f).textAlign)).toBe('center');
+});
+
+test('Split with others fills the Spend sheet without making it jump taller', async ({ page }) => {
+  await boot(page);
+  await openSpend(page);
+  const panel = sheet(page).locator('.sheet');
+  const before = await panel.boundingBox();
+  await sheet(page).getByRole('switch', { name: 'Split with others' }).click();
+  await settle(page, 300);
+  const after = await panel.boundingBox();
+  expect(Math.round(after.y)).toBe(Math.round(before.y));
+  expect(Math.round(after.height)).toBe(Math.round(before.height));
 });

@@ -29,7 +29,8 @@ for (const data of ['sample', 'empty']) {
     for (const [name, m] of Object.entries(out)) {
       expect.soft(m.page, `${name} page height`).toBeGreaterThanOrEqual(500);
       expect.soft(m.page, `${name} page height`).toBeLessThanOrEqual(1350);
-      if (data === 'sample') expect.soft(m.content, `${name} content height`).toBeGreaterThanOrEqual(500);
+      // Money owed with nobody owing anything is only the bird (Max, 2026-12-15), and the sample owes nobody.
+      if (data === 'sample' && name !== 'owed') expect.soft(m.content, `${name} content height`).toBeGreaterThanOrEqual(500);
     }
   });
 }

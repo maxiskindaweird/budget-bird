@@ -58,15 +58,17 @@ function setFilter(nextType, nextCategories) {
 
 /** The filter sheet: changes show at once behind it; Clear turns every filter off. */
 function openFilterSheet() {
+  let draw = null; // build's fill(), for ready() to measure with
   openSheet({
     title: 'Filter',
     build(body, sheet) {
       const clear = h('button.btn.secondary', { type: 'button', onclick: () => { setFilter('all', new Set()); fill(); } }, 'Clear');
       sheet.setFoot(clear, h('button.btn.primary', { type: 'button', onclick: () => sheet.close() }, 'Done'));
       // A tick redraws only the page behind, never the sheet, so each check draws itself in ink.
-      function fill() {
-        const seg = segmented(TYPES, type, (v) => { setFilter(v, new Set()); fill(); }, 'Type');
-        const list = type === 'out' || type === 'in' ? allCategories(app.state).filter((c) => c.type === type) : null;
+      // shown: the type drawn (only measuring draws another).
+      function fill(shown = type) {
+        const seg = segmented(TYPES, shown, (v) => { setFilter(v, new Set()); fill(); }, 'Type');
+        const list = shown === 'out' || shown === 'in' ? allCategories(app.state).filter((c) => c.type === shown) : null;
         const box = (c) =>
           checkRow(c.name, categories.has(c.id), (on) => {
             const next = new Set(categories);
@@ -84,6 +86,19 @@ function openFilterSheet() {
         clear.disabled = !filterCount();
       }
       fill();
+      draw = fill;
+    },
+    // One height whichever type is picked, the tallest (Max, 2026-12-15: it grew and shrank as the
+    // type changed). Measured before it slides up, so the sizes drawn to measure are never seen.
+    ready(body) {
+      const panel = body.parentElement;
+      let tallest = 0;
+      for (const [t] of TYPES) {
+        draw(t);
+        tallest = Math.max(tallest, panel.offsetHeight);
+      }
+      draw();
+      panel.style.minHeight = `${tallest}px`;
     },
   });
 }

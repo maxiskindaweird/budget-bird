@@ -36,10 +36,13 @@ export function render(root) {
   const none = !s.toYou.length && !s.youOwe.length;
   append(
     root,
-    summary({
-      label: 'Not part of your balance',
-      rows: [row('Owed to you', formatMoney(s.toYouTotal)), row('You owe', formatMoney(s.youOweTotal))],
-    }),
+    // Nothing owed either way: the bird says so, without two rows of zeros above it (Max, 2026-12-15).
+    none
+      ? null
+      : summary({
+          label: 'Not part of your balance',
+          rows: [row('Owed to you', formatMoney(s.toYouTotal)), row('You owe', formatMoney(s.youOweTotal))],
+        }),
     none ? emptyBird('Nobody owes you money, and you don’t owe anyone.') : null,
     list('Owed to you', s.toYou),
     list('You owe', s.youOwe),

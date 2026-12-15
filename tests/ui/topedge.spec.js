@@ -110,3 +110,38 @@ test('the 404 and privacy pages have a solid strip at the top for iOS to find', 
     expect(edge.colour, path).toBe(page_);
   }
 });
+
+test('with a sheet open, iOS finds a strip the colour of the darkened page, not the light header', async ({ page }) => {
+  // Max saw the status bar stay light above a page darkened by the Spend sheet (2026-12-15).
+  for (const theme of ['budget-bird', 'harbour-night']) {
+    const p = await page.context().newPage();
+    await boot(p, { theme });
+    await p.locator('#dock').getByRole('button', { name: 'Spend', exact: true }).click();
+    await p.waitForTimeout(800);
+    const edge = await topEdge(p);
+    expect(edge, theme).toMatchObject({ ghosts: [], box: 'sheet-edge', qualifies: true });
+    // On screen, the strip and the darkened header just under it are the same colour (the grain aside).
+    const shot = await p.screenshot({ clip: { x: 250, y: 2, width: 120, height: 30 } }); // right of the title
+    const px = await p.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      c.drawImage(img, 0, 0);
+      const mean = (y0, y1) => {
+        const d = c.getImageData(0, y0, img.width, y1 - y0).data;
+        const s = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k];
+        return s.map((v) => v / (d.length / 4));
+      };
+      const k = img.height / 30;
+      return { strip: mean(0, Math.floor(8 * k)), header: mean(Math.ceil(16 * k), img.height) };
+    }, shot.toString('base64'));
+    for (let i = 0; i < 3; i++) expect(Math.abs(px.strip[i] - px.header[i]), `${theme} channel ${i}`).toBeLessThan(6);
+    // Closed: the header is found again.
+    await p.keyboard.press('Escape');
+    await expect(p.locator('dialog.sheet-host')).toHaveCount(0);
+    expect(await topEdge(p)).toMatchObject({ box: expect.stringContaining('app-header'), qualifies: true });
+    await p.close();
+  }
+});

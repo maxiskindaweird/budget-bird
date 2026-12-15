@@ -66,11 +66,15 @@
   --pen: 1.5px;
   --press: color-mix(in srgb, var(--text) 7%, transparent);
   --scrim: color-mix(in srgb, var(--text) 34%, transparent);
+  --scrim-ink: var(--text);
+  --scrim-alpha: 0.34;
   --grabber: var(--ink);
 }
 :root[data-theme='apple-dark'],
 :root[data-theme='harbour-night'] {
   --scrim: color-mix(in srgb, var(--page) 74%, transparent);
+  --scrim-ink: var(--page);
+  --scrim-alpha: 0.74;
   --press: color-mix(in srgb, var(--text) 9%, transparent);
 }
 
@@ -91,6 +95,15 @@ html {
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  /* Fixed and clean (Max, 2026-12-15): a page that fits doesn't move, and none bounces past its ends. */
+  overscroll-behavior: none;
+}
+/* #main takes focus only to be skipped to, or when iOS moves focus off a page that just hid (the
+   Money owed row at the end of Activity). It never shows a ring: iOS drew one around the whole
+   page, and its bottom edge sat across the screen as a black line. */
+#main:focus,
+#main:focus-visible {
+  outline: none;
 }
 html.sheet-open {
   overflow: hidden;
@@ -364,6 +377,12 @@ main {
 .section-head .text-btn {
   margin-right: -12px;
 }
+/* How many of a list are done (Milestones' "3 of 8"): a figure, dim, beside the heading. */
+.section-count {
+  color: var(--text-dim);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Rows: one line, name left, figure right ---------- */
 
@@ -601,6 +620,7 @@ a.row:active {
 .chips.scroller {
   flex-wrap: nowrap;
   overflow-x: auto;
+  touch-action: pan-x;
   margin: 0 -16px;
   padding: 4px 16px;
   scroll-padding: 0 16px;
@@ -697,7 +717,19 @@ a.row:active {
   color: var(--text-dim);
 }
 /* While amounts are hidden: an eye with a line through it, beside the label. */
-.hidden-mark {
+.hero-eye {
+  position: relative;
+  display: inline-flex;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+/* A 44px reach around a 16px eye. */
+.hero-eye::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+.hero-eye .icon {
   width: 16px;
   height: 16px;
 }
@@ -873,6 +905,17 @@ html[data-route='damaged'] body {
   background: var(--scrim);
   opacity: 0;
 }
+/* The status bar's strip while a sheet is open: the scrim over the page, solid (sheet.js sets
+   --dim as the scrim fades). Fixed, 12px, the full width, so iOS takes its colour; out of sight
+   under the status bar, where nothing is tapped. */
+.sheet-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: color-mix(in srgb, var(--scrim-ink) calc(var(--scrim-alpha) * var(--dim, 0) * 100%), var(--page));
+}
 /* --kb is the keyboard's height and --above-kb the screen left above it, both set by sheet.js. */
 .sheet {
   --kb: 0px;
@@ -883,7 +926,8 @@ html[data-route='damaged'] body {
   bottom: var(--kb);
   margin: 0 auto;
   max-width: 560px;
-  max-height: min(70%, calc(var(--above-kb) - var(--safe-top) - 24px));
+  --cap: min(70%, calc(var(--above-kb) - var(--safe-top) - 24px));
+  max-height: var(--cap);
   display: flex;
   flex-direction: column;
   background: var(--card);
@@ -944,6 +988,10 @@ html[data-route='damaged'] body {
   gap: 12px;
   padding: 12px var(--pad-r) calc(12px + var(--safe-bottom)) var(--pad-l);
   border-top: var(--pen) solid var(--line);
+}
+/* A sheet whose contents change with a switch keeps one height: the most it may have. */
+.sheet.full {
+  height: var(--cap);
 }
 /* With the keyboard up, the home indicator is under the keyboard: no gap kept for it. */
 .sheet.typing .sheet-foot {
@@ -1244,6 +1292,9 @@ html[data-route='damaged'] .tabs {
 .empty-bird figcaption {
   font-size: var(--fs-body);
   color: var(--text);
+  /* Under a centred bird, a line that wraps stays centred, in two even lines. */
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* ---------- Page summaries: the top of every page is for reading ---------- */
@@ -1673,7 +1724,7 @@ html[data-route='damaged'] .tabs {
     border-radius: var(--r-sheet);
     border-bottom: var(--pen) solid var(--ink);
     /* The same 70% cap as on a phone, with room above and below it. */
-    max-height: min(70%, calc(var(--above-kb) - 64px));
+    --cap: min(70%, calc(var(--above-kb) - 64px));
   }
 }
 
@@ -2013,6 +2064,22 @@ dialog.bird-check::backdrop {
 .check-row input:checked + .check-box .ink-check path {
   stroke-dashoffset: 0;
   transition: stroke-dashoffset var(--t-box-check) var(--ease-out);
+}
+/* Insights → Habits: milestones as a checklist. Round, so no one takes them for boxes to tick:
+   an empty ring to come, filled with ink and ticked once reached. */
+.milestone .check-box {
+  border-radius: var(--r-pill);
+}
+.milestone .check-box.on {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--page);
+}
+.milestone .row-name {
+  flex: 1;
+}
+.milestone .check-box.on .ink-check path {
+  stroke-dashoffset: 0;
 }
 .check-row input:focus-visible + .check-box {
   outline: 2px solid var(--text);

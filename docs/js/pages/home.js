@@ -108,21 +108,25 @@ export function render(root) {
   const available = h('span.hero-value');
   countTo(available, 'home:available', t.available, money);
   fitHero(available, t.available);
+  const toggle = () => {
+    app.toggleAmounts();
+    if (amountsHidden()) app.toast('Amounts hidden. Tap the figure to show them.');
+  };
   const hero = h(
     'button.hero-figure',
     {
       type: 'button',
       class: t.available < 0 ? 'out' : '',
       aria: { pressed: String(hidden), label: `Available to spend ${hidden ? 'hidden' : money(t.available)}. Hide amounts` },
-      onclick: () => {
-        app.toggleAmounts();
-        if (amountsHidden()) app.toast('Amounts hidden. Tap the figure to show them.');
-      },
+      onclick: toggle,
     },
     available,
   );
-  // While amounts are hidden, an eye with a line through it says so beside the label.
-  const label = h('p.hero-label', 'Available to spend', hidden ? icon('eye-off', 'icon hidden-mark') : null);
+  // An eye beside the label says the figure can be hidden (Max, 2026-12-15); with a line through
+  // it while amounts are hidden. A tap on it does what a tap on the figure does; for screen
+  // readers the figure is the one button.
+  const eye = h('span.hero-eye', { aria: { hidden: 'true' }, onclick: toggle }, icon(hidden ? 'eye-off' : 'eye', 'icon'));
+  const label = h('p.hero-label', 'Available to spend', eye);
   // The Total is a button too: a tap opens Fix my balance, and a dim chevron says it opens.
   const totalValue = h('span');
   countTo(totalValue, 'home:total', t.total, money);

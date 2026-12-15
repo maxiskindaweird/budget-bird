@@ -326,7 +326,8 @@ Weight 600 is kept for an error, a destructive confirmation, Undo in a toast and
 - **Fixed heights.** Header 44px (the bird 28px tall), rows, fields and buttons 44px, chips 36px to the eye inside a 44px tap area, tab bar 54px plus the safe area.
 - **A summary first.** Every page opens with a dim label, an optional figure and plain rows. Nothing in it can be tapped.
 - **Reach.** Nothing tappable sits in the top 25% of the screen at 390×844 or 430×932; the hero figure and Home's Total are the two exceptions. Main actions sit in the dock above the tab bar (Home's Income and Spend, Activity's Search and Filter, Insights' views, Settings' Done) or under their list (New bill, Set a limit, New goal). `tests/ui/reach.spec.js` checks both sizes.
-- **Heights.** Home fits 390×844 without scrolling. Every other page is 500 to 1,350px tall at 390px wide.
+- **Heights.** Home fits 390×844 without scrolling. Every other page is 500 to 1,350px tall at 390px wide, except Money owed with nobody owing anything, which is only the bird: no totals above it (Max, 2026-12-15).
+- **Fixed and clean** (Max, 2026-12-15: "get rid of this scrolling thing"). The page never rubber-bands past its ends (`overscroll-behavior: none`). With a sheet open, a finger moves only what can scroll, and only while it can: a drag anywhere else, or past a scroller's end, or with two fingers, does nothing, so iOS never drags the screen around under the keyboard. The page itself (`#main`) never draws a focus ring when focus falls back to it: on iPhone that ring was a black line across Money owed.
 - **An app, not a document** (Max, 2026-12-15). A long press on a button, row, tab or sheet never selects its words or opens the copy menu; typing fields still do, and the privacy and 404 pages stay selectable.
 - **One-line rows.** Name on the left, cut with an ellipsis if it must be; figure on the right. No helper text under headings.
 - **Subtext only when needed** (Max, 2026-12-15). A dim note goes under a control only if it warns about data, privacy or a side effect you wouldn't expect (Paying logs spending), says why an action is missing (the most quick spends or categories, a split that can't change), or shows the result of what you typed (a split's shares). Never to explain what something is or how to use it. Settings has none under its switches ("remove the small text in settings", Max, 2026-12-15): Face ID's "Your data isn’t encrypted" is a toast as the lock goes on, and a switch that can't work says why when tapped. The meter's "Resets in … · … a day within limits" is a figure, not a note.
@@ -366,6 +367,9 @@ A capsule on Card White with a 4px inset, its options at the Label size. The cho
 - **Select row:** a whole row that opens the system picker, its value in Dim Slate beside a down chevron (Month starts on, Currency).
 - **Menu button:** a dropdown that grows out of its button: Category in every sheet that asks for one (the six most-used categories first, then a divider), the Trends range, and Set a limit.
 
+### Milestones
+Insights → Habits lists them as a checklist under "Milestones" with "5 of 8" on the right: reached ones first, each with a round mark filled with ink and ticked; the rest an empty ring with how far along they are ("0 of 3") or "Not yet". Round, so no one takes them for boxes to tick. No bars: a yes-or-no milestone has nothing to fill.
+
 ### Bars
 A 12px capsule with an ink outline over the soft-line track. The fill takes its role colour (Slate Wash; Beak Rust when over; Pale Coin for goals; Harbour Slate for money in), has a rounded end and no end mark, and slides in with `translateX`. In Budget Bird the fill carries the `tint` texture as a multiply glaze.
 
@@ -382,9 +386,18 @@ Only around a block that holds controls (the switches in Settings, Automatic sav
 
 ### Sheets
 Card White, 22px top corners, an ink edge and a grabber, the title in Newsreader 20px. At most 70% of the screen tall and 560px wide. A sheet springs up (about 350ms) and can be dragged down. Its buttons sit in a footer, [Cancel][main] or [Close][main]; any other action is a text link above it. Nothing scrolls it on the way up: it is not a scroller, because Safari brings the focused control into view a frame late, while the sheet is still below the screen. With the keyboard up, the sheet sits on the keyboard and is never taller than the screen left above it (less the status bar and 24px), so its top stays in sight however iOS pans; the gap kept for the home indicator goes, and the field being typed in stays in view. Field labels fit their 92px on one line ("Who", not "Who do you owe?").
+- **The keyboard moves a sheet with a glide** (Max, 2026-12-15: closing the keyboard on New bill was sudden). The frame the keyboard comes or goes, the sheet's top stays where it was, then springs to its new place (`SPRING.keyboard`, 0.3s, no bounce).
+- **One height while it's open.** A sheet whose contents change with a switch never grows or shrinks: Filter is as tall as its tallest type, measured before it slides up; Spend, Income and editing an entry stand at the full 70% (Split with others fills it).
+- **The status bar darkens with the page.** While a sheet is open, a 12px strip at the very top (`.sheet-edge`, under the status bar, where nothing is tapped) carries the scrim's colour over the page, solid, and fades with the scrim, so iOS paints the status bar the same dark as the page under it rather than the light header.
 
 ### Toast
 Inverted: Ink Navy with page-coloured text, 16px corners, 52px tall, just above the dock. Undo is weight 600. It closes after 4 seconds, or 6 with Undo, and waits while it has focus or the pointer.
+
+### Available to spend
+An eye beside the label says a tap hides the amounts (Max, 2026-12-15); it is crossed out while they are hidden. The eye and the figure do the same; for screen readers the figure is the one button.
+
+### Empty states
+The bird with one plain line under it, centred, broken into even lines.
 
 ### Loading screen
 Opening the app shows Max's bird at 160px with "Budget Bird" under it in the hero size, 12px apart, a little above the middle, on the page colour of the saved theme with the paper grain. It is in `index.html` itself, so it paints before any script, and it covers everything, toasts included. It stays until the app is ready, its fonts are in and 600ms have passed since opening (`MS.splashHold`). Whatever opens with the app (Get started, the monthly review, limit alerts) is built behind it first. Then, a frame later, the bird and the name grow to 104% and dissolve (220ms) while the screen fades a little behind them (400ms, ease-in-out), so they never sit as a ghost over the page coming through. Only opacity and transform move, and taps go through from the first frame of the fade. Under Reduce Motion the screen just fades, in 150ms. The 404 and privacy pages have none.

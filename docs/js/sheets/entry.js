@@ -225,6 +225,9 @@ export function openEntrySheet({ type = 'out', entry = null } = {}) {
 
   openSheet({
     title: titleFor(kind),
+    // Split with others (and, when editing, Spending or Income) changes what the sheet holds: it
+    // keeps its full height, so a switch never makes it jump taller or shorter (Max, 2026-12-15).
+    className: !isBill && (editing || kind === 'out') ? 'full' : '',
     onClosed: () => {
       if (editing) return;
       const d = keep?.();

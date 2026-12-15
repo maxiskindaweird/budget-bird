@@ -75,6 +75,7 @@ export const POSE_FPS = 12;
 /** Spring responses, in seconds (about how long each takes to settle). */
 export const SPRING = {
   sheet: 0.34, // sheets: about 350ms
+  keyboard: 0.3, // a sheet following the keyboard up or down, about as quickly as it moves
   toast: 0.24,
   menu: 0.24, // the dropdown grows out of its button
   row: 0.26, // rows sliding into place
