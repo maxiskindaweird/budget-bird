@@ -201,7 +201,10 @@ function setDock(...nodes) {
 /** Pages pad their bottom by whatever sits above the tab bar (dock and banner). */
 function watchStack() {
   const stack = document.getElementById('dock-stack');
-  const set = () => root.style.setProperty('--stack-h', `${stack.offsetHeight}px`);
+  const set = () => {
+    root.style.setProperty('--stack-h', `${stack.offsetHeight}px`);
+    updateBounce(); // the padding it sets can make the page taller than the screen, or not
+  };
   new ResizeObserver(set).observe(stack);
   set();
 }
@@ -511,8 +514,9 @@ function wire() {
   document.getElementById('settings-btn').addEventListener('click', () => go('settings'));
   window.addEventListener('popstate', () => app.state && show(routeFromHash()));
   window.addEventListener('scroll', onScroll, { passive: true });
-  // Border box: the dock above the tab bar adds to the body's bottom padding.
-  new ResizeObserver(updateBounce).observe(document.body, { box: 'border-box' });
+  // The pages' content; the dock's share of the height is checked as the dock changes (watchStack).
+  // Watching the body itself, which the dock's padding resizes, made WebKit report a loop.
+  new ResizeObserver(updateBounce).observe(document.getElementById('main'));
   window.addEventListener('resize', updateBounce);
   document.addEventListener('visibilitychange', onVisibility);
   // Another open tab changed the save: show its version instead of overwriting it later.

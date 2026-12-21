@@ -108,3 +108,16 @@ test('under a finger, :active never greys a row; .pressed does, in the press col
   await row.evaluate((r) => r.classList.add('pressed'));
   expect(await bg()).not.toBe(rest);
 });
+
+test('checking whether the page scrolls never makes the browser report a loop', async ({ page }) => {
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await boot(page);
+  for (const route of ['Activity', 'Budgets', 'Goals', 'Insights', 'Home']) {
+    await page.getByRole('link', { name: route }).click();
+    await settle(page, 300);
+  }
+  await openSpend(page);
+  expect(errors).toEqual([]);
+});
