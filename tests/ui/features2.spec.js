@@ -311,6 +311,25 @@ test('Hide amounts: no figure shows on any page, and every return hides them aga
   await expect(hero(page)).toHaveText('HK$••••');
 });
 
+// Max (2026-12-22): amounts hidden with a tap came back after a restart. The choice is saved.
+test('amounts hidden with a tap stay hidden after a reload, and shown ones stay shown', async ({ page }) => {
+  await boot(page);
+  await expect(hero(page)).toHaveText('HK$2,593.60');
+  await hero(page).click();
+  await expect(hero(page)).toHaveText('HK$••••');
+  expect((await saved(page)).ui.amountsHidden).toBe(true);
+  await page.reload();
+  await page.locator('#splash').waitFor({ state: 'detached' });
+  await expect(hero(page)).toHaveText('HK$••••');
+  await expect(totalText(page)).toHaveText('HK$••••');
+  await hero(page).click();
+  await expect(hero(page)).toHaveText('HK$2,593.60');
+  expect((await saved(page)).ui.amountsHidden).toBe(false);
+  await page.reload();
+  await page.locator('#splash').waitFor({ state: 'detached' });
+  await expect(hero(page)).toHaveText('HK$2,593.60');
+});
+
 test('Hide amounts: the bird’s check says •••• too', async ({ page }) => {
   await boot(page);
   await hero(page).click();

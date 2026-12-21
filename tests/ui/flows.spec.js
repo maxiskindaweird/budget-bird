@@ -312,7 +312,7 @@ test('switching theme saves it and updates theme-color', async ({ page }) => {
   expect((await saved(page)).settings.theme).toBe('harbour-night');
 });
 
-test('Settings opens from Home and leaves by Done or any tab', async ({ page }) => {
+test('Settings opens from the gear and leaves by Done or any tab', async ({ page }) => {
   await boot(page);
   await expect(page.locator('#page-title')).toHaveText('Budget Bird');
   await openSettings(page);
@@ -321,8 +321,9 @@ test('Settings opens from Home and leaves by Done or any tab', async ({ page }) 
   await openSettings(page);
   await page.getByRole('link', { name: 'Goals' }).click();
   await expect(page.locator('#page-title')).toHaveText('Goals');
-  // Away from Home the header holds only the title (the gear is Home's).
-  expect(await page.locator('header button:visible, header a:visible').count()).toBe(0);
+  // Every page's header holds the title and the gear, nothing else (Max, 2026-12-22).
+  await expect(page.locator('header button:visible, header a:visible')).toHaveCount(1);
+  await expect(page.locator('header #settings-btn')).toBeVisible();
 });
 
 test('user text is shown as text, never as markup', async ({ page }) => {
@@ -389,22 +390,27 @@ test('the streak opens Insights → Habits; Home’s goals are the two closest t
   await expect(page.locator('#dock').getByRole('button', { name: 'Habits' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('Settings opens from the gear at the top right of Home, and only Home has it', async ({ page }) => {
+test('Settings opens from the gear at the top right of every page; Settings itself has none', async ({ page }) => {
   await boot(page);
   await expect(page.locator('section[data-page=home]')).not.toContainText('Settings');
   const gear = page.getByRole('button', { name: 'Settings', exact: true });
-  await expect(gear).toBeVisible();
-  const box = await gear.boundingBox();
-  expect(box.x + box.width).toBeGreaterThan(390 - 20);
-  expect(box.y).toBeLessThan(60);
-  for (const route of ['activity', 'budgets', 'goals', 'insights']) {
+  for (const route of ['activity', 'budgets', 'goals', 'insights', 'home']) {
     await page.getByRole('link', { name: route[0].toUpperCase() + route.slice(1) }).click();
-    await expect(gear).toBeHidden();
+    await expect(gear, route).toBeVisible();
+    const box = await gear.boundingBox();
+    expect(box.x + box.width, route).toBeGreaterThan(390 - 20);
+    expect(box.y, route).toBeLessThan(60);
   }
-  await page.getByRole('link', { name: 'Home' }).click();
+  await page.getByRole('link', { name: 'Budgets' }).click();
   await gear.click();
   await expect(page.locator('#page-title')).toHaveText('Settings');
   await expect(gear).toBeHidden();
+  await page.locator('#dock').getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('#page-title')).toHaveText('Budgets');
+  await expect(gear).toBeVisible();
+  await page.getByRole('link', { name: 'Home' }).click();
+  await gear.click();
+  await expect(page.locator('#page-title')).toHaveText('Settings');
   // Money owed isn't a setting: it opens from Home and from the end of Activity.
   await expect(page.locator('section[data-page=settings]')).not.toContainText('Money owed');
 });

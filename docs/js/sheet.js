@@ -95,6 +95,7 @@ export function openSheet({ title, build, ready, onClosed, className = '' }) {
 
   let height = 1;
   let closing = false;
+  let leaving = false; // sliding away (after any delay)
   let finished = false;
   const quiet = reduced();
 
@@ -159,9 +160,20 @@ export function openSheet({ title, build, ready, onClosed, className = '' }) {
     dialog.setAttribute('aria-hidden', 'true');
     if (dialog.open) dialog.close();
     release(); // and the page scrolls again
-    const go = () => (quiet ? opacity.to(0) : y.to(height + 24, { velocity }));
+    const go = () => {
+      leaving = true;
+      if (quiet) opacity.to(0);
+      else y.to(away(), { velocity });
+    };
     if (delay) setTimeout(go, delay);
     else go();
+  }
+
+  /** How far down from its resting place the sheet must go to be wholly off the screen, as it is
+   *  laid out now: its height, plus the keyboard it sits on, plus any gap under it. */
+  function away() {
+    const rest = panel.getBoundingClientRect().top - (y.value + shift.value);
+    return dialog.getBoundingClientRect().bottom - rest + 24;
   }
 
   // The sheet sits on the keyboard, and is never taller than the screen left above it, so its
@@ -179,6 +191,17 @@ export function openSheet({ title, build, ready, onClosed, className = '' }) {
     panel.classList.toggle('typing', kb.inset > 0);
     if (!quiet) {
       const jump = before - panel.getBoundingClientRect().top;
+      if (leaving) {
+        // Sliding away as the keyboard goes: the sheet grows back to its full height and drops to
+        // the bottom, so the slide is re-aimed to clear the screen as it is now, from where it is.
+        // Aimed only at its first size, it stopped short with a strip in sight above the tab bar
+        // (Max, 2026-12-22).
+        const v = y.velocity;
+        height = panel.offsetHeight || height;
+        if (Math.abs(jump) > 0.5) y.set(y.value + jump);
+        y.to(away(), { velocity: v });
+        return;
+      }
       if (Math.abs(jump) > 0.5) {
         shift.set(shift.value + jump);
         shift.to(0);

@@ -20,6 +20,7 @@ import { showToast } from './toast.js';
 import { watchUpdates } from './update.js';
 import { liftSplash, afterSplash, splashUp } from './splash.js';
 import { closeAllSheets } from './sheet.js';
+import './press.js';
 import { isIOS, isInstalled } from './platform.js';
 import * as home from './pages/home.js';
 import * as activity from './pages/activity.js';
@@ -215,12 +216,15 @@ function renderCurrent(fresh = new Set()) {
 }
 
 /** Hide amounts (FEATURES-2.md §3): every figure becomes $•••• or shows again, each with
- *  the text swap, in place. */
+ *  the text swap, in place. The choice is saved (Max, 2026-12-22): a refresh or a restart
+ *  opens the app the way it was left. */
 function toggleAmounts(hide = !amountsHidden()) {
   if (hide === amountsHidden()) return;
   const sec = sections[app.route];
   const before = moneyTexts(sec).map((el) => el.textContent);
   setAmountsHidden(hide);
+  const next = setUi(app.state, { amountsHidden: hide });
+  if (persistSave(next)) app.state = next;
   renderCurrent();
   swapMoney(sec, before);
 }
@@ -258,9 +262,9 @@ function updateChrome(route) {
   root.dataset.route = route;
   document.getElementById('page-title').textContent = TITLES[route];
   document.title = route === 'home' ? 'Budget Bird' : `${TITLES[route]} · Budget Bird`;
-  // Settings opens from a gear at the top right of Home (Max, 2026-12-16: the row at the bottom
-  // of Home looked out of place); on every other page the header holds only the title.
-  document.getElementById('settings-btn').hidden = route !== 'home';
+  // Settings opens from a gear at the top right of every page (Max, 2026-12-16 on Home; 2026-12-22
+  // on every page). Settings itself has none: it closes with Done.
+  document.getElementById('settings-btn').hidden = route === 'settings';
   // Settings and Money owed sit inside the tab they were opened from (Home): it stays marked.
   const tabOf = SIDE.has(route) ? lastTab : route;
   for (const tab of document.querySelectorAll('.tab')) {
@@ -339,6 +343,11 @@ function onScroll() {
   document.querySelector('.app-header').classList.toggle('scrolled', window.scrollY > 2);
 }
 
+/** A page taller than the screen may bounce at its ends; one that fits never moves (app.css). */
+function updateBounce() {
+  root.classList.toggle('scrolls', root.scrollHeight > root.clientHeight + 1);
+}
+
 /* ---------- Theme ---------- */
 
 function updateThemeColour() {
@@ -377,6 +386,7 @@ function renderBanner() {
 function showDamaged(loaded) {
   root.dataset.route = 'damaged';
   document.getElementById('page-title').textContent = 'Budget Bird';
+  document.getElementById('settings-btn').hidden = true; // nothing to set until the save is sorted
   for (const s of Object.values(sections)) s.hidden = true;
   const error = h('p.form-error', { role: 'alert' });
   const file = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
@@ -417,13 +427,18 @@ function showDamaged(loaded) {
 
 /* ---------- Boot ---------- */
 
+/** Hidden on opening: when they were last left hidden, or Hide amounts when opening is on. */
+function hiddenOnOpen(state) {
+  return state.settings.hideAmounts === true || state.ui.amountsHidden === true;
+}
+
 function start(state, { fresh = false } = {}) {
   app.state = state;
   refreshToday();
   setSoundEnabled(state.settings.sound);
   applyTheme(state.settings.theme, false);
   setCurrency(currencyOf(state));
-  setAmountsHidden(state.settings.hideAmounts === true || Boolean(state.settings.lock));
+  setAmountsHidden(hiddenOnOpen(state) || Boolean(state.settings.lock));
   app.route = routeFromHash();
   for (const [name, sec] of Object.entries(sections)) sec.hidden = name !== app.route;
   sectionFx(app.route);
@@ -456,7 +471,7 @@ function lockNow() {
   showLock({
     onUnlocked: (how) => {
       if (how?.replaced) return;
-      setAmountsHidden(app.state.settings.hideAmounts === true);
+      setAmountsHidden(hiddenOnOpen(app.state));
       renderCurrent();
       fireAlerts();
       showDueReview();
@@ -496,6 +511,9 @@ function wire() {
   document.getElementById('settings-btn').addEventListener('click', () => go('settings'));
   window.addEventListener('popstate', () => app.state && show(routeFromHash()));
   window.addEventListener('scroll', onScroll, { passive: true });
+  // Border box: the dock above the tab bar adds to the body's bottom padding.
+  new ResizeObserver(updateBounce).observe(document.body, { box: 'border-box' });
+  window.addEventListener('resize', updateBounce);
   document.addEventListener('visibilitychange', onVisibility);
   // Another open tab changed the save: show its version instead of overwriting it later.
   window.addEventListener('storage', (e) => {
@@ -525,7 +543,7 @@ Object.assign(app, {
     // After an import or reset: nothing should count up from the old figures.
     cancelFlight();
     forget();
-    setAmountsHidden(state.settings.hideAmounts === true);
+    setAmountsHidden(hiddenOnOpen(state));
     const ok = commit(state);
     // After a reset, Get started again, as on a first launch.
     if (ok && state.ui.setupDone === false) showSetup({ first: true });

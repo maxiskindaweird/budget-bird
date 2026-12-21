@@ -179,6 +179,18 @@ test('owed: validation refuses a repayment to a missing item or a share as big a
   expect(r.old).toEqual([]);
 });
 
+test('hidden amounts: a save may remember them hidden or shown, as true or false only', async ({ run }) => {
+  const r = await run((M) => {
+    const base = M.state.defaultState();
+    const withUi = (v) => M.state.validateState({ ...base, ui: { ...base.ui, amountsHidden: v } });
+    return { hidden: withUi(true), shown: withUi(false), unset: withUi(undefined), bad: withUi('yes') };
+  });
+  expect(r.hidden).toEqual([]);
+  expect(r.shown).toEqual([]);
+  expect(r.unset).toEqual([]);
+  expect(r.bad).toContain('ui');
+});
+
 /* ---------- The This month meter (§7) ---------- */
 
 test('meter: percent used, days left and whole units a day, on the phone’s own clock', async ({ run }) => {

@@ -183,7 +183,7 @@ test('the page never draws a focus ring when focus falls back to it (the black l
   expect(ring).toBe('none');
 });
 
-test('nothing bounces: the page has no rubber band, a sheet’s body never hands its scroll on', async ({ page }) => {
+test('a page that fits has no rubber band, a sheet’s body never hands its scroll on', async ({ page }) => {
   await boot(page);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY)).toBe('none');
   await openSpend(page);
@@ -252,6 +252,39 @@ test('the keyboard moves a sheet with a glide, not a jump, both ways', async ({ 
     expect(Math.min(before, after) < mid && mid < Math.max(before, after)).toBe(true);
   }
 });
+
+// Max's screenshot (2026-12-22): after adding, the Spend sheet sat as a strip over the tab bar.
+// With the keyboard up it was short; it measured its slide then, and grew back as the keyboard went.
+for (const late of [0, 150, 400]) {
+  test(`a sheet closing as the keyboard goes slides wholly off the screen (keyboard gone after ${late}ms)`, async ({ page }) => {
+    await fakeKeyboard(page);
+    await boot(page);
+    await openSpend(page);
+    await page.evaluate(() => window.__kb(346, 0));
+    await settle(page, 600);
+    await sheet(page).locator('.amount-field input').fill('3');
+    await page.evaluate((late) => {
+      window.__f = [];
+      const t0 = performance.now();
+      const tick = () => {
+        const el = document.querySelector('dialog.sheet-host .sheet');
+        if (el) window.__f.push({ t: performance.now() - t0, top: el.getBoundingClientRect().top });
+        if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      // iOS puts the keyboard away as the sheet closes, and says so a moment later.
+      document.addEventListener('click', () => setTimeout(() => window.__kb(0, 0), late), { capture: true, once: true });
+    }, late);
+    await sheet(page).getByRole('button', { name: 'Add', exact: true }).click();
+    await settle(page, 1600);
+    const frames = await page.evaluate(() => window.__f);
+    expect(await page.locator('dialog.sheet-host').count()).toBe(0);
+    // It never stops on screen: the last frame drawn before it went was below the bottom edge…
+    expect(frames.at(-1).top).toBeGreaterThanOrEqual(page.viewportSize().height);
+    // …and it only ever moved down.
+    for (let i = 1; i < frames.length; i++) expect(frames[i].top).toBeGreaterThanOrEqual(frames[i - 1].top - 0.5);
+  });
+}
 
 test('the Filter sheet keeps one height whichever type is picked', async ({ page }) => {
   await boot(page, { route: 'activity' });

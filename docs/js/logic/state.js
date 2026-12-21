@@ -199,7 +199,8 @@ export function validateState(s) {
     !u.dismissed.every((k) => typeof k === 'string') ||
     typeof u.bannerDone !== 'boolean' ||
     !(u.lastBackupAt === null || isTime(u.lastBackupAt)) ||
-    !(u.setupDone === undefined || typeof u.setupDone === 'boolean')
+    !(u.setupDone === undefined || typeof u.setupDone === 'boolean') ||
+    !(u.amountsHidden === undefined || typeof u.amountsHidden === 'boolean')
   ) {
     errors.push('ui');
   }

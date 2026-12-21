@@ -95,8 +95,15 @@ html {
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  /* Fixed and clean (Max, 2026-12-15): a page that fits doesn't move, and none bounces past its ends. */
+  /* A page that fits doesn't move (Max, 2026-12-15). */
   overscroll-behavior: none;
+}
+/* A page that scrolls bounces at its ends, up and down only, the way a list does on iPhone (Max,
+   2026-12-17: with no give at the ends, a short page jumped to its end and stopped dead). app.js
+   sets .scrolls while the page is taller than the screen. A sheet or a full screen over the page
+   holds it still. */
+html.scrolls:not(.sheet-open, [data-setup], [data-review], [data-locked]) {
+  overscroll-behavior-y: auto;
 }
 /* #main takes focus only to be skipped to, or when iOS moves focus off a page that just hid (the
    Money owed row at the end of Activity). It never shows a ring: iOS drew one around the whole
@@ -111,6 +118,8 @@ html.sheet-open {
 
 body {
   margin: 0;
+  /* Room for the fixed header. */
+  padding-top: calc(var(--safe-top) + var(--header-h) + var(--pen));
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--stack-h, 0px));
 }
 /* An app, not a document (Max, 2026-12-15): pressing Spend, a row or a tab never selects its
@@ -257,9 +266,13 @@ button {
 
 /* ---------- Header and tabs ---------- */
 
+/* Fixed, not sticky: when the page bounces past its top, a sticky header is pulled down with it.
+   This one stays put, like a navigation bar, and the page bounces under it. */
 .app-header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 20;
   background: var(--page);
   padding-top: var(--safe-top);
@@ -305,8 +318,9 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Settings, at the top right of Home: Max's one exception to nothing tappable in the top quarter
-   (2026-12-16). A 44px target; the gear's right edge lines up with the column. */
+/* Settings, at the top right of every page but Settings: Max's one exception to nothing tappable
+   in the top quarter (2026-12-16; on every page since 2026-12-22). A 44px target; the gear's right
+   edge lines up with the column. */
 .header-btn {
   margin-right: -12px;
 }
@@ -342,7 +356,8 @@ button {
 .tab[aria-current] {
   color: var(--text);
 }
-.tab:active {
+:where(html:not(.touch)) .tab:active,
+.tab.pressed {
   background: var(--press);
 }
 
@@ -432,8 +447,8 @@ a.row {
   color: inherit;
   text-decoration: none;
 }
-button.row:active,
-a.row:active {
+:where(html:not(.touch)) :is(button, a).row:active,
+:is(button, a).row.pressed {
   background: var(--press);
 }
 .row.bar-row {
@@ -513,7 +528,8 @@ a.row:active {
   white-space: nowrap;
   transition: transform var(--t-press) var(--ease-out);
 }
-.btn:active {
+:where(html:not(.touch)) .btn:active,
+.btn.pressed {
   transform: scale(0.97);
 }
 .btn.primary {
@@ -556,7 +572,8 @@ a.row:active {
   opacity: 0.4;
   pointer-events: none;
 }
-.text-btn:active {
+:where(html:not(.touch)) .text-btn:active,
+.text-btn.pressed {
   background: var(--press);
 }
 .text-btn.dim {
@@ -580,7 +597,8 @@ a.row:active {
   background: none;
   color: var(--text);
 }
-.icon-btn:active {
+:where(html:not(.touch)) .icon-btn:active,
+.icon-btn.pressed {
   background: var(--press);
 }
 
@@ -619,7 +637,8 @@ a.row:active {
   position: absolute;
   inset: -5.5px -1.5px;
 }
-.chip:active {
+:where(html:not(.touch)) .chip:active,
+.chip.pressed {
   transform: scale(0.97);
 }
 .chips.scroller {
@@ -831,7 +850,8 @@ a.row:active {
   color: var(--page);
   font-weight: 600;
 }
-.toast button:active {
+:where(html:not(.touch)) .toast button:active,
+.toast button.pressed {
   background: color-mix(in srgb, var(--page) 14%, transparent);
 }
 /* The dock stack sits just above the tab bar: the Home Screen banner, then the dock that holds
@@ -1578,7 +1598,8 @@ html[data-route='damaged'] .tabs {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.theme-tile:active .tile-preview {
+:where(html:not(.touch)) .theme-tile:active .tile-preview,
+.theme-tile.pressed .tile-preview {
   transform: scale(0.97);
 }
 .tile-figure {
@@ -1735,8 +1756,8 @@ html[data-route='damaged'] .tabs {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn:active,
-  .chip:active {
+  .btn:is(:active, .pressed),
+  .chip:is(:active, .pressed) {
     transform: none;
   }
   input.switch::after {
@@ -1951,7 +1972,8 @@ dialog.bird-check::backdrop {
   line-height: var(--lh-body);
   text-align: left;
 }
-.menu-item:active,
+:where(html:not(.touch)) .menu-item:active,
+.menu-item.pressed,
 .menu-item:focus-visible {
   background: var(--press);
 }
@@ -2147,9 +2169,12 @@ button.hero-figure.out {
   margin: -12px 0;
   border-radius: var(--r-control);
 }
-button.hero-figure:active,
-.figure-btn:active,
-.glance-btn:active {
+:where(html:not(.touch)) button.hero-figure:active,
+:where(html:not(.touch)) .figure-btn:active,
+:where(html:not(.touch)) .glance-btn:active,
+button.hero-figure.pressed,
+.figure-btn.pressed,
+.glance-btn.pressed {
   background: var(--press);
 }
 /* Home's small figures under This month, two to a row: each opens where it's dealt with. A long
@@ -2193,7 +2218,8 @@ button.hero-figure:active,
 .summary .meter {
   margin-top: 12px;
 }
-button.meter:active {
+:where(html:not(.touch)) button.meter:active,
+button.meter.pressed {
   background: var(--press);
 }
 .meter-head {
@@ -2400,7 +2426,8 @@ a.text-btn {
   padding-right: 0;
   color: var(--text-dim);
 }
-.select-row:active {
+:where(html:not(.touch)) .select-row:active,
+.select-row.pressed {
   background: var(--press);
 }
 .select-row:has(select:focus-visible) {
@@ -2656,7 +2683,8 @@ a.text-btn {
   font-size: var(--fs-body);
   font-variant-numeric: tabular-nums lining-nums;
 }
-.day:active {
+:where(html:not(.touch)) .day:active,
+.day.pressed {
   background: var(--press);
 }
 .day[aria-checked='true'] {

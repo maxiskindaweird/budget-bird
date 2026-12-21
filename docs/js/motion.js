@@ -13,6 +13,8 @@ export const reduced = () => mq.matches;
 /** Durations, in ms. CSS reads the ones it needs as --t-* custom properties (set below). */
 export const MS = {
   press: 100, // a pressed button scales to 0.97 at once
+  pressWait: 120, // a finger greys a row only once it has rested this long, so a drag to scroll never does…
+  pressFlash: 100, // …and a tap quicker than that still greys it this long
   quiet: 150, // Reduce Motion: shake, pop, morph and dissolve become plain fades this long
   dissolve: 150, // the amount's clear button: digits go, right to left
   icon: 180, // icon swaps: switch icons, the theme check, Filter's count
